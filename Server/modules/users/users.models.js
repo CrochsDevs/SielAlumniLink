@@ -30,8 +30,17 @@ export const createUserModel = (db) => {
       };
       const profile = await usersCollection.findOne(query);
       if (!profile) return null;
-      const tracer = await db.collection('tracer_responses').findOne(query, {
-        projection: { status: 1, authId: 1, company: 1, position: 1, location: 1, employmentDate: 1, updatedAt: 1, respondedAt: 1 },
+      const tracer = await db.collection("tracer_responses").findOne(query, {
+        projection: {
+          status: 1,
+          authId: 1,
+          company: 1,
+          position: 1,
+          location: 1,
+          employmentDate: 1,
+          updatedAt: 1,
+          respondedAt: 1,
+        },
         sort: { updatedAt: -1, respondedAt: -1, _id: -1 },
       });
       return withTracerEmployment(profile, tracer);

@@ -812,6 +812,7 @@ test('schema-based sync creates a passwordless account and retains normalized pr
     const res = response();
     await syncUsers({ body: { users: [{
         id: '123', external_id: '456', first_name: 'Ana', middle_name: 'Maria',
+        directorySource: 'cais', userSource: 'synced',
         last_name: 'Cruz', extension_name: 'Jr.', email: ' ANA@example.test ',
         student_number: '2020-001', source_user_type: 'alumni', is_active: 1,
         source_deleted_at: null, first_time_login: 0, password: 'upstream-password',
@@ -827,11 +828,42 @@ test('schema-based sync creates a passwordless account and retains normalized pr
     assert.equal(profile.name, 'Ana Maria Cruz Jr.');
     assert.equal(profile.studentId, '2020-001');
     assert.equal(profile.sourceId, '123');
+    assert.equal(Object.hasOwn(profile, 'directorySource'), false);
+    assert.equal(Object.hasOwn(profile, 'userSource'), false);
     assert.equal(profile.externalId, '456');
     assert.equal(profile.sourceFirstTimeLogin, false);
     assert.equal(Object.hasOwn(profile, 'password'), false);
     assert.equal(Object.hasOwn(profile, 'two_factor_secret'), false);
     assert.equal(Object.hasOwn(profile, 'remember_token'), false);
+});
+
+test('CAIS provenance is assigned only to API results, ignoring request-supplied users', async t => {
+    const previous = process.env.CAIS_API_URL;
+    const previousGraduates = process.env.CAIS_GRADUATES_URL;
+    process.env.CAIS_API_URL = 'https://cais.example.test/students';
+    delete process.env.CAIS_GRADUATES_URL;
+    try {
+        t.mock.method(globalThis, 'fetch', async url => {
+            assert.equal(url, 'https://cais.example.test/students');
+            return { ok: true, json: async () => [{ name: 'API student', email: 'api@example.test' }] };
+        });
+        t.mock.method(AuthModel, 'findByEmail', async () => null);
+        t.mock.method(AuthModel, 'createSyncedUser', async () => ({ _id: 'api-auth' }));
+        const createProfile = t.mock.method(UserModel, 'createUserProfile', async () => ({}));
+        const res = response();
+        await syncUsers({ body: { source: 'cais', users: [{ name: 'Injected', email: 'injected@example.test' }] } }, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.data.created, 1);
+        assert.equal(createProfile.mock.callCount(), 1);
+        const profile = createProfile.mock.calls[0].arguments[1];
+        assert.equal(profile.email, 'api@example.test');
+        assert.equal(profile.directorySource, 'cais');
+    } finally {
+        if (previous === undefined) delete process.env.CAIS_API_URL;
+        else process.env.CAIS_API_URL = previous;
+        if (previousGraduates === undefined) delete process.env.CAIS_GRADUATES_URL;
+        else process.env.CAIS_GRADUATES_URL = previousGraduates;
+    }
 });
 
 test('sync updates source access separately while preserving local credentials and administrator roles', async t => {

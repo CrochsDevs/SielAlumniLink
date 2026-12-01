@@ -96,7 +96,9 @@ export const syncUsers = async (req, res) => {
       let profileData;
       try {
         profileData = mapSyncedUser(entry);
-        profileData.directorySource = 'synced';
+        // Only rows fetched by this server from the configured CAIS API earn
+        // this marker. Never trust provenance fields supplied in request rows.
+        if (source === "cais") profileData.directorySource = "cais";
       } catch (error) {
         summary.skipped.push({
           email: typeof entry?.email === "string" ? entry.email : null,
@@ -424,12 +426,10 @@ export const deleteUser = async (req, res) => {
       ? await AuthModel.findById(user.authId)
       : await AuthModel.findByEmail(user.email);
     if (auth && String(auth._id) === String(req.user._id)) {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message: "You cannot delete your own administrator account",
-        });
+      return res.status(403).json({
+        success: false,
+        message: "You cannot delete your own administrator account",
+      });
     }
     if (auth) {
       // Disable first: even a later cleanup failure must leave login revoked.
@@ -615,13 +615,11 @@ export const updateMyProfile = async (req, res) => {
         employmentFields.includes(key.split(".")[0]),
       );
     if (touchesEmployment(req.body)) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message:
-            "Use the experience or employment form to update employment records.",
-        });
+      return res.status(400).json({
+        success: false,
+        message:
+          "Use the experience or employment form to update employment records.",
+      });
     }
     const {
       name,
@@ -705,23 +703,19 @@ export const updateMyProfile = async (req, res) => {
       }
       updateData.skills = skills.map((s) => String(s).trim()).filter(Boolean);
       if (updateData.skills.length > 10) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "You can add up to 10 skills only",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "You can add up to 10 skills only",
+        });
       }
     }
     if (education !== undefined) updateData.education = education;
     if (interests !== undefined) {
       if (!Array.isArray(interests) || interests.length > 20) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "Interests must be an array (max 20)",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "Interests must be an array (max 20)",
+        });
       }
       updateData.interests = interests
         .map((i) => String(i).trim())
@@ -844,16 +838,14 @@ export const updateMyExperience = async (req, res) => {
     );
     await logProfileChange(req.user._id, profile, updated);
     const { password, ...safeProfile } = updated;
-    res
-      .status(200)
-      .json({
-        success: true,
-        data: {
-          ...safeProfile,
-          role: req.user.role,
-          historyRevision: employmentState(updated).historyRevision,
-        },
-      });
+    res.status(200).json({
+      success: true,
+      data: {
+        ...safeProfile,
+        role: req.user.role,
+        historyRevision: employmentState(updated).historyRevision,
+      },
+    });
   } catch (error) {
     res
       .status(error.status || 500)

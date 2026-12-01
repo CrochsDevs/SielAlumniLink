@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ObjectId } from "mongodb";
 import { createUserDirectory } from "./user-directory.js";
 
-test('admin source filters include legacy local registrations and distinguish synced users', async () => {
+test('only verified CAIS provenance appears in the synced filter, never generic source metadata', async () => {
   const tables = {
     users: [
       { authId: 'manual', name: 'Imported' },
@@ -11,6 +11,9 @@ test('admin source filters include legacy local registrations and distinguish sy
       { authId: 'legacy', sourceId: '123', name: 'Legacy sync' },
       { authId: 'updated', directorySource: 'synced', name: 'Later synced' },
       { authId: 'unknown', name: 'Unknown' },
+      { authId: 'cais', directorySource: 'cais', name: 'Verified CAIS' },
+      { authId: 'matched', directorySource: 'cais', name: 'Manual user matched by CAIS' },
+      { authId: 'active', sourceIsActive: true, name: 'Active local profile' },
     ],
     auth: [
       { _id: 'manual', registrationSource: 'manual' },
@@ -18,11 +21,14 @@ test('admin source filters include legacy local registrations and distinguish sy
       { _id: 'legacy' },
       { _id: 'updated', registrationSource: 'manual' },
       { _id: 'unknown' },
+      { _id: 'cais' },
+      { _id: 'matched', registrationSource: 'manual' },
+      { _id: 'active' },
     ],
   };
   const directory = createUserDirectory({ collection: name => ({ find: () => ({ toArray: async () => tables[name] || [] }) }) });
   const admin = await directory({ role: 'admin' });
-  assert.deepEqual(admin.map(user => user.userSource), ['imported', 'synced', 'synced', 'synced', 'imported']);
+  assert.deepEqual(admin.map(user => user.userSource), ['imported', 'imported', 'imported', 'imported', 'imported', 'synced', 'synced', 'imported']);
   const members = await directory({ role: 'student' });
   assert.ok(members.every(user => !Object.hasOwn(user, 'userSource') && !Object.hasOwn(user, 'sourceId') && !Object.hasOwn(user, 'directorySource')));
 });

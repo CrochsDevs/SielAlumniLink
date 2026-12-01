@@ -78,10 +78,8 @@ export function createUserDirectory(db) {
         return [];
       const result = visibleProfile(resolved, viewer);
       if (viewer?.role === 'admin') {
-        result.userSource = profile.directorySource === 'synced' ? 'synced'
-          : account?.registrationSource === 'manual' ? 'imported'
-          : profile.sourceId != null || typeof account?.sourceIsActive === 'boolean'
-            || typeof profile.sourceIsActive === 'boolean' ? 'synced' : 'imported';
+        // Generic IDs, access flags and legacy sync markers do not prove CAIS origin.
+        result.userSource = profile.directorySource === 'cais' ? 'synced' : 'imported';
       }
       if (
         viewer?.role === "admin" &&
