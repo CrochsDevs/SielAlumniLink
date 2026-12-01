@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gooeyToast as toast } from "goey-toast";
 import {
   Search,
+  ChevronDown,
   Users as UsersIcon,
   GraduationCap,
   BookOpen,
@@ -213,6 +214,25 @@ export default function AdminUsers() {
   const [bulkSending, setBulkSending] = useState(false);
   const [bulkProgress, setBulkProgress] = useState(null);
   const [bulkResult, setBulkResult] = useState(null);
+  const toolsMenu = useRef(null);
+  useEffect(() => {
+    const closeTools = event => {
+      const menu = toolsMenu.current;
+      if (!menu?.open) return;
+      if (event.type === 'keydown' && event.key === 'Escape') {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      } else if (event.type === 'pointerdown' && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    };
+    document.addEventListener('pointerdown', closeTools);
+    document.addEventListener('keydown', closeTools);
+    return () => {
+      document.removeEventListener('pointerdown', closeTools);
+      document.removeEventListener('keydown', closeTools);
+    };
+  }, []);
   const bulkStop = useRef(false);
   const bulkPending = useRef(false);
   useEffect(() => () => { bulkStop.current = true; }, []);
@@ -512,18 +532,19 @@ export default function AdminUsers() {
           <>
             {/* Table card */}
             <div className="admin-panel admin-data-table overflow-hidden">
-              <div className="admin-toolbar">
-                <div className="relative flex-1">
+              <div className="admin-toolbar users-primary-toolbar">
+                <div className="relative users-search">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
                   <input
                     value={query}
                     disabled={bulkSending}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search users..."
+                    aria-label="Search users"
                     className="h-10 w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 pl-9 pr-3 text-[12.5px] outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15"
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="users-primary-actions">
                   <AdminTabs
                     label="Filter users by role"
                     value={roleFilter}
@@ -536,20 +557,18 @@ export default function AdminUsers() {
                       { id: Roles.STUDENT, label: "Student" },
                     ]}
                   />
-                  <AdminButton onClick={() => setSyncOpen(true)}>
-                    <DatabaseZap size={15} />
-                    Sync CAIS
-                  </AdminButton>
-                  <AdminButton variant="secondary" onClick={() => navigate("/admin/surveys/send?from=users")}>
-                    <Mail size={15} /> Send tracer study
-                  </AdminButton>
                   <AdminButton onClick={() => setRegisterOpen(true)}>
                     <UserPlus size={15} />
                     Register user
                   </AdminButton>
-                  <AdminButton variant="secondary" onClick={() => setImportOpen(true)}>
-                    <UserPlus size={15} /> Import users
-                  </AdminButton>
+                  <details className="users-more-actions" ref={toolsMenu}>
+                    <summary>More actions <ChevronDown size={14} aria-hidden="true" /></summary>
+                    <div className="users-actions-menu" onClick={() => { toolsMenu.current.open = false; }}>
+                      <button type="button" onClick={() => setSyncOpen(true)}><DatabaseZap size={16} /> Sync CAIS</button>
+                      <button type="button" onClick={() => setImportOpen(true)}><UserPlus size={16} /> Import users</button>
+                      <button type="button" onClick={() => navigate('/admin/surveys/send?from=users')}><Mail size={16} /> Send tracer study</button>
+                    </div>
+                  </details>
                 </div>
               </div>
 
@@ -578,6 +597,7 @@ export default function AdminUsers() {
                   </select>
                 </label>
                 </div>
+                {(selectedMembers.length > 0 || bulkSending) && (
                 <div className="admin-users-bulk-action-row">
                 <div className="admin-users-selection-actions">
                   <span>{selectedMembers.length} selected across all pages</span>
@@ -592,6 +612,7 @@ export default function AdminUsers() {
                   <Mail size={15} /> {bulkSending ? 'Sending invitations...' : `Send invitations${selectedMembers.length ? ` (${selectedMembers.length})` : ''}`}
                 </AdminButton>
                 </div>
+                )}
               </div>
               {bulkProgress && <div className="admin-users-bulk-feedback" role="status" aria-live="polite">
                 <span>{bulkProgress.processed} of {bulkProgress.total} processed{bulkProgress.waiting ? ' · Waiting for the sending limit to reset...' : ''}</span>

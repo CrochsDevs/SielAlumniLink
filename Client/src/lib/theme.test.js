@@ -28,11 +28,14 @@ function browser(pathname, theme, systemDark = false, blockedStorage = false) {
 test('saved theme is applied before React paints, including trailing-slash routes', () => {
   for (const [path, theme, systemDark, expected] of [
     ['/admin/users', 'dark', false, true],
+    ['/logout/', 'dark', false, true],
+    ['/logout', 'light', true, false],
+    ['/logout', 'system', true, true],
     ['/alumni/', 'dark', false, true],
     ['/student', 'light', true, false],
     ['/admin', 'system', true, true],
     ['/admin', null, true, true],
-    ...['login', 'logout', 'signup', 'forgot-password', 'verify-magic-link', 'setup-password', 'survey-invitations']
+    ...['login', 'signup', 'forgot-password', 'verify-magic-link', 'setup-password', 'survey-invitations']
       .map(path => [`/${path}/`, 'dark', true, false]),
   ]) {
     const { context, dark } = browser(path, theme, systemDark);

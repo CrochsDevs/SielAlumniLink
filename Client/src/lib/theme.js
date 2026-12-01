@@ -4,7 +4,7 @@ const KEY = 'theme';
 let mediaQuery = null;
 let mediaHandler = null;
 export const isLightThemePage = pathname => [
-  '/login', '/logout', '/signup', '/forgot-password', '/verify-magic-link',
+  '/login', '/signup', '/forgot-password', '/verify-magic-link',
   '/setup-password', '/survey-invitations',
 ].includes(pathname.replace(/\/+$/, ''));
 // Workspace loading screens use the saved theme before session discovery.

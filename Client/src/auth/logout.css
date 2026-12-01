@@ -1,0 +1,25 @@
+.logout-page {
+  min-height: 100dvh;
+  background: hsl(var(--background));
+}
+
+.swal2-popup.logout-dialog {
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 20%);
+}
+
+.logout-dialog .swal2-html-container {
+  color: hsl(var(--muted-foreground));
+}
+
+.logout-dialog .swal2-styled.logout-dialog-cancel {
+  background: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+  border: 1px solid hsl(var(--border));
+}
+
+.logout-dialog .swal2-styled:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
