@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, X } from "lucide-react";
 import ContentSkeleton from "../ui/Skeleton";
+import TableEmptyState from "../ui/TableEmptyState";
 import api from "../../utils/axios";
 import TracerGraph from "./TracerGraph";
 
@@ -35,7 +36,7 @@ function ChartData({ items, total, label }) {
     <div className="tracer-data-scroll"><table>
       <caption className="sr-only">{label}</caption>
       <thead><tr><th scope="col">Category</th><th scope="col">Respondents</th><th scope="col">Share</th></tr></thead>
-      <tbody>{items.map(item => <tr key={item.label}><th scope="row">{item.label}</th><td>{item.count.toLocaleString()}</td><td>{percent(item.count, total)}%</td></tr>)}</tbody>
+      <tbody>{!items.length && <tr><td colSpan={3}><TableEmptyState>No chart data available.</TableEmptyState></td></tr>}{items.map(item => <tr key={item.label}><th scope="row">{item.label}</th><td>{item.count.toLocaleString()}</td><td>{percent(item.count, total)}%</td></tr>)}</tbody>
     </table></div>
     </dialog>
   </div>;
@@ -92,7 +93,7 @@ export default function DashboardTracerCharts({ revision = 0 }) {
     </div>
     {!current ? <ContentSkeleton variant="cards" count={3} label="Loading employment tracer charts..." /> : current.error ?
       <div className="dashboard-card" role="alert">{current.error} <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Retry tracer charts</button></div> : !total ?
-      <div className="dashboard-card"><p className="text-sm font-medium">No tracer responses for this period.</p><p className="dashboard-panel-subtitle">Choose another tracing year or quarter to view graduate outcomes.</p></div> :
+      <div className="dashboard-card"><TableEmptyState><p className="font-medium">No tracer responses for this period.</p><p className="mt-1">Choose another tracing year or quarter to view graduate outcomes.</p></TableEmptyState></div> :
       <>
       <dl className="tracer-insight-stats">
         <div><dt>Total respondents</dt><dd>{total.toLocaleString()}</dd><span>Within the selected period</span></div>

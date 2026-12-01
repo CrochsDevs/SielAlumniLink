@@ -251,7 +251,12 @@ export default function AdminSurveyFormPage() {
                       {form.questions.map((question, index) => <th key={index} scope="col"><span className="study-response-question-label">Question {index + 1}</span><ResponseCellText text={question.text} /></th>)}
                     </tr></thead>
                     <tbody>
-                      {responses.length === 0 ? <tr><td colSpan={form.questions.length + 2} className="study-response-empty-cell">No responses yet. Submitted answers will appear here.</td></tr> : responses.map((response, index) => {
+                      {responses.length === 0 ? <tr><td colSpan={form.questions.length + 2} className="study-response-empty-cell">
+                        <div className="study-response-empty-content">
+                          <FileText size={36} strokeWidth={1.5} aria-hidden="true" />
+                          <span>No responses yet. Submitted answers will appear here.</span>
+                        </div>
+                      </td></tr> : responses.map((response, index) => {
                         const dateValue = response.updatedAt || response.createdAt;
                         const date = dateValue ? new Date(dateValue) : null;
                         return <tr key={response._id || index}>

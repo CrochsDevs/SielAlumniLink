@@ -1,5 +1,6 @@
 import DashboardSurveyParticipation from '../../components/admin/DashboardSurveyParticipation';
 import ContentSkeleton from "../../components/ui/Skeleton";
+import TableEmptyState from "../../components/ui/TableEmptyState";
 import {
   flexRender,
   getCoreRowModel,
@@ -104,7 +105,7 @@ function Chart({ report, period }) {
         Select a bar for details. Philippine time (UTC+8).
       </p>
       {!report.total && (
-        <p className="mt-4 text-sm">No recorded engagement for this period.</p>
+        <TableEmptyState>No recorded engagement for this period.</TableEmptyState>
       )}
       {detail && (
         <div
@@ -151,6 +152,7 @@ function Chart({ report, period }) {
               ))}
             </thead>
             <tbody>
+              {engagementTable.getRowModel().rows.length === 0 && <tr><td colSpan={3}><TableEmptyState>No recorded engagement for this period.</TableEmptyState></td></tr>}
               {engagementTable
                 .getRowModel()
                 .rows.map(({ original: bucket }) => (

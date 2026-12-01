@@ -1,5 +1,6 @@
 import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../ui/Skeleton";
+import TableEmptyState from "../ui/TableEmptyState";
 import {
   flexRender,
   getCoreRowModel,
@@ -465,6 +466,7 @@ export default function ProgramAlignmentReport() {
             </AdminStatGrid>
             {!report.rows.length ? (
               <div className={`${card} py-10 text-center`}>
+                <TableEmptyState>
                 <h3 className="admin-section-title font-semibold">
                   No responses in this follow-up period
                 </h3>
@@ -473,6 +475,7 @@ export default function ProgramAlignmentReport() {
                   Employment Tracer at the relevant time; older responses cannot
                   establish what their job was 3–5 years after graduation.
                 </p>
+                </TableEmptyState>
               </div>
             ) : (
               <>
@@ -539,7 +542,7 @@ export default function ProgramAlignmentReport() {
                         ))}
                       </thead>
                       <tbody>
-                        {!rows.length && <tr><td colSpan={ALIGNMENT_COLUMNS.length} className="px-3 py-8 text-sm text-zinc-500 dark:text-zinc-400">No responses match these column filters. Clear or adjust the filters above.</td></tr>}
+                        {!rows.length && <tr><td colSpan={ALIGNMENT_COLUMNS.length}><TableEmptyState>No responses match these column filters. Clear or adjust the filters above.</TableEmptyState></td></tr>}
                         {rows.map((row) => (
                           <tr
                             key={`${row.authId}:${row.program}:${row.batch}`}
@@ -640,7 +643,7 @@ export default function ProgramAlignmentReport() {
                         ))}
                       </thead>
                       <tbody>
-                        {!filteredPrograms.length && <tr><td colSpan={PROGRAM_COLUMNS.length} className="px-3 py-8 text-zinc-500 dark:text-zinc-400">No programs match these column filters.</td></tr>}
+                        {!filteredPrograms.length && <tr><td colSpan={PROGRAM_COLUMNS.length}><TableEmptyState>No programs match these column filters.</TableEmptyState></td></tr>}
                         {programsTable
                           .getRowModel()
                           .rows.map(({ original: item }) => (

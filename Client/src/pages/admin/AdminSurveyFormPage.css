@@ -147,6 +147,8 @@
 .study-workspace .study-response-question-label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 500; color: var(--table-muted); }
 .member-workspace main.study-workspace table.study-response-table > tbody > tr > th { font-weight: 500; }
 .member-workspace main.study-workspace table.study-response-table td.study-response-empty-cell { padding: 40px 18px; text-align: center; color: var(--study-muted); }
+.study-workspace .study-response-empty-content { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.study-workspace .study-response-empty-content svg { flex-shrink: 0; }
 .study-workspace .study-response-summary { display: flex; align-items: center; justify-content: space-between; gap: 25px; padding: 28px; border-top: 4px solid hsl(var(--primary)); }
 .study-workspace .study-response-summary h2 { margin: 12px 0 8px; font-size: 23px; font-weight: 600; overflow-wrap: anywhere; }
 .study-workspace .study-response-summary p { margin: 0; color: var(--study-muted); font-size: 14px; line-height: 1.6; }

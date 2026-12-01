@@ -4,6 +4,8 @@ import { useAuth } from "../../context/useAuth";
 import { getSocket } from "../../realtime/socket";
 import { readCommunityStatus } from "../../utils/communityStatus";
 import { PageSkeleton } from "../ui/Skeleton";
+import GraduationCapLoader from "../ui/GraduationCapLoader";
+import { isLightThemePage } from "../../lib/theme";
 import { CommunityStatusContext } from "../../context/CommunityStatusContext";
 
 export default function CommunityGuard({ children }) {
@@ -88,7 +90,11 @@ export default function CommunityGuard({ children }) {
     result?.owner !== owner &&
     pathname !== "/community-status"
   )
-    return <PageSkeleton pathname={pathname} label="Checking your community access" />;
+    // Auth routes deliberately keep the document light. Keep their saved-theme
+    // cap visible until navigation rather than painting a light workspace skeleton.
+    return isLightThemePage(pathname)
+      ? <GraduationCapLoader label="Checking your community access" />
+      : <PageSkeleton pathname={pathname} label="Checking your community access" />;
   if (
     severe &&
     !permitted &&

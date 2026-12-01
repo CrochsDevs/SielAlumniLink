@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../utils/axios';
 import DataPagination from '../ui/data-pagination';
+import TableEmptyState from '../ui/TableEmptyState';
 import { ADMIN_ROWS_PER_PAGE } from '../../utils/admin-pagination';
 import { dashboardPanel } from './DashboardOverview';
 import { participationView } from '../../utils/survey-participation';
@@ -81,7 +82,7 @@ export default function DashboardSurveyParticipation({ revision }) {
     </div>
     {error ? <p role="alert">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>Retry</button></p> : loading || (surveyId && !report) ? <p role="status">Loading response rates…</p> : !surveyId ? <p>Choose a questionnaire to view its response rate.</p> : <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Target alumni', total.target], ['Submitted', total.submitted], ['Not submitted', total.target - total.submitted], ['Response rate', rate(total)]].map(([label, value]) => <div key={label} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700"><p className="text-xs text-zinc-500">{label}</p><strong className="mt-1 block text-2xl tabular-nums">{value}</strong></div>)}</div>
-      {!rows.length ? <p>No alumni match the selected academic year and program. Manage recipients on <Link className="text-emerald-600 underline" to="/admin/surveys">Tracer Study</Link> to establish the questionnaire audience.</p> : <>
+      {!rows.length ? <TableEmptyState>No alumni match the selected academic year and program. Manage recipients on <Link className="text-emerald-600 underline" to="/admin/surveys">Tracer Study</Link> to establish the questionnaire audience.</TableEmptyState> : <>
         <ResponseRateChart rows={rows} />
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Response rates by graduation academic year</caption><thead><tr>{['Academic year', 'Target alumni', 'Submitted', 'Not submitted', 'Response rate'].map(label => <th className="whitespace-nowrap p-3" scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{rows.slice((currentPage - 1) * perPage, currentPage * perPage).map(row => <tr className="border-t border-zinc-200 dark:border-zinc-700" key={row.year}><th scope="row" className="p-3 font-medium">{row.year}</th><td className="p-3">{row.target}</td><td className="p-3">{row.submitted}</td><td className="p-3">{row.target - row.submitted}</td><td className="min-w-40 p-3"><div className="flex items-center gap-3">{row.target > 0 && <progress className="w-24 accent-emerald-600" aria-label={`${row.year} response rate`} max={row.target} value={row.submitted} />}<strong>{rate(row)}</strong></div></td></tr>)}</tbody></table></div>
         <DataPagination page={currentPage} totalPages={pages} onPageChange={setPage} perPage={perPage} onPerPageChange={value => { setPerPage(value); setPage(1); }} totalItems={rows.length} itemLabel="academic years" />

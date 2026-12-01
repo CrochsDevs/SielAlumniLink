@@ -1,5 +1,6 @@
 import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../../components/ui/Skeleton";
+import TableEmptyState from "../../components/ui/TableEmptyState";
 import { flexRender, getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gooeyToast as toast } from "goey-toast";
@@ -256,7 +257,7 @@ export default function AdminAuditLogs() {
                             colSpan={4}
                             className="px-5 py-8 text-center text-zinc-400 dark:text-zinc-500"
                           >
-                            {auditQuery || auditCategory !== 'all' ? 'No matching audit logs.' : 'No activity yet.'}
+                            <TableEmptyState>{auditQuery || auditCategory !== 'all' ? 'No matching audit logs.' : 'No activity yet.'}</TableEmptyState>
                           </td>
                         </tr>
                       )}

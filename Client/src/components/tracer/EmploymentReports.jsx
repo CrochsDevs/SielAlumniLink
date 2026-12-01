@@ -1,5 +1,6 @@
 import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../ui/Skeleton";
+import TableEmptyState from "../ui/TableEmptyState";
 import ProgressBar from "../ui/progress-bar";
 import {
   flexRender,
@@ -530,9 +531,9 @@ export default function EmploymentReports() {
                 </table>
               </div>
               {!filtered.length && (
-                <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                <TableEmptyState>
                   No alumni match this selection.
-                </p>
+                </TableEmptyState>
               )}
               <DataPagination
                 page={currentPage}
