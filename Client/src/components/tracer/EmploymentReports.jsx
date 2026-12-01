@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../ui/Skeleton";
 import ProgressBar from "../ui/progress-bar";
 import {
@@ -129,7 +130,7 @@ export default function EmploymentReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(50);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const [expanded, setExpanded] = useState(null);
   const generation = useRef(0);
   const load = useCallback(async () => {

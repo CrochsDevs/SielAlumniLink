@@ -70,10 +70,10 @@ export function OverviewStats({ data }) {
       icon: CalendarDays,
     },
     {
-      label: "Active surveys",
+      label: "Active tracer studies",
       value: o?.surveys,
       detail: o
-        ? `${number(o.surveyResponses)} responses across all surveys`
+        ? `${number(o.surveyResponses)} responses across all tracer studies`
         : "Overview unavailable",
       to: "/admin/surveys",
       icon: ClipboardList,
@@ -237,7 +237,7 @@ export function TracerPanel({ data }) {
       : 0;
   return (
     <section className={dashboardPanel + " dashboard-tracer"}>
-      <Heading title="Tracer study coverage" to="/admin/tracer" />
+      <Heading title="Employment tracer coverage" to="/admin/tracer" />
       <div className="flex items-center gap-4">
         <div
           role="img"

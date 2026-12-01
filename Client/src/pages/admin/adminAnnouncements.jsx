@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../../components/ui/Skeleton";
 import {
   flexRender,
@@ -65,7 +66,7 @@ export default function AdminAnnouncements() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);

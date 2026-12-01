@@ -1,4 +1,4 @@
-import { defineConfig, normalizePath } from 'vite'
+import { defineConfig, normalizePath, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -25,6 +25,9 @@ const reloadChatHooks = {
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    fs: { allow: [searchForWorkspaceRoot(__dirname), path.resolve(__dirname, '../Shared')] },
+  },
   build: { manifest: true },
   plugins: [react(), reloadChatHooks],
   resolve: {

@@ -21,9 +21,9 @@ import "./MemberTopbar.css";
 
 const breadcrumbMap = [
   ["/admin/users", "Users"],
-  ["/admin/tracer", "Tracer Study"],
+  ["/admin/tracer", "Employment Tracer"],
   ["/admin/jobs", "Job Posts"],
-  ["/admin/surveys", "Survey"],
+  ["/admin/surveys", "Tracer Study"],
   ["/admin/certificates", "Certificates"],
   ["/admin/events", "Calendar"],
   ["/admin/connections", "Connections"],
@@ -37,7 +37,7 @@ const breadcrumbMap = [
   ["/alumni/success","Success Stories"],
   ["/stories","Success Stories"],
   ["/alumni/events","Events"],
-  ["/alumni/surveys","Surveys"],
+  ["/alumni/surveys","Tracer Study"],
   ["/alumni/accounts","Accounts"],
   ["/alumni/profile","Profile"],
   ["/alumni/message","Message"],

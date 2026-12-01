@@ -7,7 +7,7 @@ export function CoverageGauge({ data }) {
   const responses = data.overview?.tracerResponses;
   const rate = total && responses != null ? Math.min(100, Math.round(responses / total * 100)) : 0;
   return <section className="dashboard-card dashboard-coverage">
-    <div className="dashboard-card-heading"><h2>Tracer study coverage</h2><Link className="dashboard-view-link" to="/admin/tracer">View report <ArrowUpRight size={13} /></Link></div>
+    <div className="dashboard-card-heading"><h2>Employment tracer coverage</h2><Link className="dashboard-view-link" to="/admin/tracer">View report <ArrowUpRight size={13} /></Link></div>
     <div className="coverage-gauge" role="img" aria-label={responses == null ? 'Tracer coverage unavailable' : `${rate}% of alumni responded`}>
       <svg viewBox="0 0 300 220" aria-hidden="true">
         {Array.from({ length: 26 }, (_, i) => {

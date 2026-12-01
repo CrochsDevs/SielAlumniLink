@@ -23,7 +23,7 @@ const menuGroups = [
     { to: "/alumni/success", label: "Success Stories", icon: Trophy, aliases: ["/stories"] },
     { to: "/alumni/events", label: "Events", icon: CalendarDays },
     { to: "/activities", label: "Activities", icon: LayoutGrid },
-    { to: "/alumni/surveys", label: "Surveys", icon: FileText },
+    { to: "/alumni/surveys", label: "Tracer Study", icon: FileText },
     { to: "/alumni/requests", label: "Requests", icon: UserPlus },
     { to: "/alumni/message", label: "Messages", icon: MessageSquare },
   ] },

@@ -3,8 +3,12 @@
 const KEY = 'theme';
 let mediaQuery = null;
 let mediaHandler = null;
-// Authentication pages stay light, including during the initial session check.
-let workspaceThemeEnabled = false;
+export const isLightThemePage = pathname => [
+  '/login', '/logout', '/signup', '/forgot-password', '/verify-magic-link',
+  '/setup-password', '/survey-invitations',
+].includes(pathname.replace(/\/+$/, ''));
+// Workspace loading screens use the saved theme before session discovery.
+let workspaceThemeEnabled = typeof window !== 'undefined' && !isLightThemePage(window.location.pathname);
 
 const systemDark = () =>
   typeof window !== 'undefined' &&
@@ -24,7 +28,10 @@ export const isDarkActive = () => {
 };
 
 export const applyTheme = () => {
-  document.documentElement.classList.toggle('dark', workspaceThemeEnabled && isDarkActive());
+  const dark = workspaceThemeEnabled && isDarkActive();
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  document.documentElement.style.backgroundColor = dark ? '#09090b' : '#ffffff';
 };
 
 export const setWorkspaceThemeEnabled = (enabled) => {

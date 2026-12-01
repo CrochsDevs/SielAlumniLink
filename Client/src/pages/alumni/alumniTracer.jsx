@@ -134,7 +134,7 @@ export default function AlumniTracer() {
   const { user } = useAuth();
   const quarterlyStatus = useContext(TracerQuarterContext);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [modalOpen, setModalOpen] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [savedForm, setSavedForm] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -369,7 +369,7 @@ export default function AlumniTracer() {
       <div className="lg:pl-64">
         <AlumniTopbar
           user={user}
-          title="Tracer Study"
+          title="Employment Tracer"
           onMenuClick={() => setSidebarOpen(true)}
         />
         <main className="mx-auto max-w-3xl p-4 sm:p-6 workspace-page">
@@ -378,11 +378,16 @@ export default function AlumniTracer() {
               <ClipboardCheck size={26} />
             </span>
             <h1 className="text-2xl font-bold tracking-tight">
-              Tracer Study {CURRENT_YEAR}
+              Employment Tracer {CURRENT_YEAR}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
               Help CLSU track graduate outcomes. Takes about 3 minutes.
             </p>
+            {!updateRequired && quarterlyStatus?.firstRequiredAt && Date.parse(quarterlyStatus.firstRequiredAt) > Date.now() && (
+              <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+                Optional for now. Your first required employment update is on {new Date(quarterlyStatus.firstRequiredAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' })}.
+              </p>
+            )}
             {answered && (
               <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand dark:text-brand">
                 <CheckCircle2 size={14} />
@@ -410,7 +415,7 @@ export default function AlumniTracer() {
               onClick={openStudy}
               className={`${primaryButton} mt-6`}
             >
-              {answered ? "Update my response" : "Start tracer study"}
+              {answered ? "Update my response" : "Start employment tracer"}
               <ArrowRight size={18} />
             </button>
           </section>
@@ -443,7 +448,7 @@ export default function AlumniTracer() {
                 id="tracer-modal-title"
                 className="text-xl font-bold tracking-tight sm:text-2xl"
               >
-                Tracer Study {CURRENT_YEAR}
+                Employment Tracer {CURRENT_YEAR}
               </h2>
               <p
                 id="tracer-modal-description"
@@ -469,7 +474,7 @@ export default function AlumniTracer() {
                 type="button"
                 disabled={saving}
                 onClick={() => setModalOpen(false)}
-                aria-label="Close tracer study"
+                aria-label="Close employment tracer"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800"
               >
                 <X size={22} />
@@ -530,7 +535,7 @@ export default function AlumniTracer() {
             <form onSubmit={advance} noValidate>
               <fieldset disabled={saving} className="min-w-0">
                 <ol
-                  aria-label="Tracer study progress"
+                  aria-label="Employment tracer progress"
                   className="mx-5 mb-7 mt-3 flex items-center gap-1.5 sm:mx-7"
                 >
                   {visibleSteps.map((stepId, index) => (

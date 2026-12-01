@@ -1,0 +1,49 @@
+.send-survey-page { width:100%; }
+.send-survey-back { display:inline-flex; align-items:center; gap:8px; margin-bottom:20px; color:var(--admin-muted, hsl(var(--muted-foreground))); font-size:13px; }
+.send-survey-back:hover { color:hsl(var(--primary)); }
+.send-survey-page-heading { margin-bottom:24px; }
+.send-survey-page-heading h1 { font-size:26px; font-weight:650; letter-spacing:-.6px; color:var(--admin-ink, hsl(var(--foreground))); }
+.send-survey-page-heading p { margin-top:6px; color:var(--admin-muted, hsl(var(--muted-foreground))); font-size:14px; line-height:1.6; }
+.send-survey-page-panel { min-width:0; border:1px solid var(--admin-line, hsl(var(--border))); border-radius:12px; background:var(--admin-surface, hsl(var(--card))); color:var(--admin-ink, hsl(var(--foreground))); box-shadow:0 2px 8px rgb(0 0 0 / 4%); font-size:1rem; }
+.send-survey-heading,.send-survey-footer { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 24px; }
+.send-survey-heading { border-bottom:1px solid var(--admin-line, hsl(var(--border))); }
+.send-survey-heading h2 { font-size:1.35rem; font-weight:700; }
+.send-survey-heading p,.send-survey-note { margin-top:6px; color:var(--admin-muted, hsl(var(--muted-foreground))); font-size:.875rem; line-height:1.6; }
+.send-survey-heading>button { align-self:flex-start; padding:6px; }
+.send-survey-body { padding:24px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; }
+.send-survey-body > :is(.send-survey-field:first-child,.send-survey-filters,.send-survey-selection,.send-survey-recipients,.send-survey-resend,p) { grid-column:1/-1; }
+.send-survey-field { display:grid; gap:6px; min-width:0; font-size:.875rem; font-weight:600; }
+.send-survey-field input,.send-survey-field select { width:100%; min-width:0; min-height:44px; border:1px solid var(--admin-line, hsl(var(--border))); border-radius:8px; background:var(--admin-surface, hsl(var(--card))); color:var(--admin-ink, hsl(var(--foreground))); padding:10px 12px; font-weight:400; }
+.send-survey-filters { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.send-survey-selection { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.875rem; }
+.send-survey-selection>div { display:flex; flex-wrap:wrap; gap:8px; }
+.send-survey-selection button { min-height:40px; padding:9px 13px; border:1px solid var(--admin-line, hsl(var(--border))); border-radius:var(--radius); background:var(--admin-surface, hsl(var(--card))); color:var(--admin-ink, hsl(var(--foreground))); font-size:.875rem; font-weight:600; }
+.send-survey-selection button:hover:not(:disabled) { background:var(--admin-soft, hsl(var(--muted))); }
+.send-survey-error button { color:hsl(var(--primary)); text-decoration:underline; text-underline-offset:3px; }
+.send-survey-recipients { max-height:560px; overflow:auto; border:1px solid var(--admin-line, hsl(var(--border))); border-radius:10px; scrollbar-width:thin; }
+.send-survey-recipient:has(input:checked) { background:hsl(var(--primary) / .04); }
+.send-survey-recipients>p { padding:24px; }
+.send-survey-recipient { display:flex; align-items:flex-start; gap:12px; padding:14px; border-bottom:1px solid var(--admin-line, hsl(var(--border))); cursor:pointer; }
+.send-survey-recipient:last-child { border-bottom:0; }
+.send-survey-recipient>input,.send-survey-resend>input { width:18px; height:18px; flex-shrink:0; margin-top:3px; accent-color:hsl(var(--primary)); }
+.send-survey-recipient>span:first-of-type { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere; font-size:.875rem; }
+.send-survey-recipient strong { font-weight:650; }
+.send-survey-recipient small { color:var(--admin-muted, hsl(var(--muted-foreground))); font-size:.8125rem; }
+.send-survey-status { margin-left:auto; flex-shrink:0; max-width:38%; font-size:.875rem; color:var(--admin-muted, hsl(var(--muted-foreground))); }
+.send-survey-status small { display:block; }
+.send-survey-status.is-sent,.send-survey-status.is-submitted { color:hsl(var(--primary)); }
+.send-survey-status.is-failed,.send-survey-status.is-error,.send-survey-error { color:#b42318; }
+.send-survey-resend { display:flex; align-items:flex-start; gap:10px; font-size:.875rem; }
+.send-survey-progress { padding:12px; border-radius:8px; background:var(--admin-soft, hsl(var(--muted))); color:var(--admin-ink, hsl(var(--foreground))); font-size:.875rem; }
+.send-survey-footer { position:sticky; bottom:0; z-index:5; background:var(--admin-surface, hsl(var(--card))); border-top:1px solid var(--admin-line, hsl(var(--border))); border-radius:0 0 12px 12px; box-shadow:0 -6px 18px rgb(0 0 0 / 3%); }
+.send-survey-footer button { min-height:44px; padding:10px 16px; border:1px solid var(--admin-line, hsl(var(--border))); border-radius:8px; font-size:.875rem; font-weight:600; }
+.send-survey-footer .send-survey-submit { display:flex; align-items:center; gap:8px; background:hsl(var(--primary)); border-color:hsl(var(--primary)); color:#fff; }
+.send-survey-page-panel button:disabled { opacity:.5; cursor:not-allowed; }
+.send-survey-page :focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; }
+@media(max-width:700px) { .send-survey-body,.send-survey-filters { grid-template-columns:1fr; } .send-survey-heading,.send-survey-body,.send-survey-footer { padding:16px; } .send-survey-footer { flex-wrap:wrap; } .send-survey-status { max-width:40%; font-size:12px; } .send-survey-selection > div { width:100%; } .send-survey-selection button { flex:1; } }
+
+.send-survey-heading>button { border-radius:var(--radius); color:var(--admin-muted, hsl(var(--muted-foreground))); }
+.send-survey-heading>button:hover:not(:disabled),.send-survey-footer button:not(.send-survey-submit):hover:not(:disabled) { background:var(--admin-soft, hsl(var(--muted))); }
+.send-survey-field input::placeholder { color:var(--admin-muted, hsl(var(--muted-foreground))); }
+.send-survey-field input:disabled,.send-survey-field select:disabled { opacity:.65; }
+.dark .send-survey-status.is-failed,.dark .send-survey-status.is-error,.dark .send-survey-error { color:#fca5a5; }

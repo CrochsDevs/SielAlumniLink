@@ -10,7 +10,7 @@ const accessErrorMessage = (error) => {
     return "Your session could not be verified. Please sign in again.";
   if (!error.response)
     return "Cannot reach the server. Check your connection and try again.";
-  return "The Tracer Study service is temporarily unavailable. Please try again.";
+  return "The Employment Tracer service is temporarily unavailable. Please try again.";
 };
 
 export default function QuarterlyTracerGate({ children }) {
@@ -86,7 +86,7 @@ export default function QuarterlyTracerGate({ children }) {
 
   if (!enabled) return children;
   if (result?.owner !== owner || !result)
-    return <PageSkeleton pathname={pathname} label="Checking your Tracer Study update" />;
+    return <PageSkeleton pathname={pathname} label="Checking your Employment Tracer update" />;
   // A failed refresh must preserve a confirmed status and any form in progress.
   // A previous-quarter confirmation cannot unlock the new reporting period.
   const hasCurrentStatus = result.data && (
@@ -94,7 +94,7 @@ export default function QuarterlyTracerGate({ children }) {
   );
   if (result.sessionExpired || !hasCurrentStatus) return (
     <div role="alert" className="p-6">
-      <p>{result.error || "Unable to check your Tracer Study update. Please try again."}</p>
+      <p>{result.error || "Unable to check your Employment Tracer update. Please try again."}</p>
       {result.sessionExpired ? (
         <Link to="/login" className="mt-3 inline-block rounded-lg bg-brand px-4 py-2 text-white">Sign in again</Link>
       ) : (
@@ -111,7 +111,7 @@ export default function QuarterlyTracerGate({ children }) {
     <TracerQuarterContext.Provider key={`${owner}:${result.data?.quarter}`} value={result.data}>
       {result.error && (
         <div role="status" className="border-b border-zinc-300 bg-white p-4 text-sm text-zinc-900 lg:pl-72 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
-          Tracer Study status could not be refreshed.{" "}
+          Employment Tracer status could not be refreshed.{" "}
           <button disabled={result.retrying} className="underline disabled:opacity-50" onClick={retry}>
             {result.retrying ? "Checking..." : "Retry"}
           </button>
@@ -119,7 +119,7 @@ export default function QuarterlyTracerGate({ children }) {
       )}
       {result.data?.updateRequired && (
         <div role="status" className="border-b border-zinc-300 bg-white p-4 text-sm text-zinc-900 lg:pl-72 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
-          <strong>Tracer Study update required: {result.data.quarter}.</strong>{" "}
+          <strong>Employment Tracer update required: {result.data.quarter}.</strong>{" "}
           Review and submit your current details to continue. Submit even if nothing has changed.
         </div>
       )}

@@ -25,6 +25,9 @@ const CareerOpportunityPage = lazy(
   () => import("./pages/CareerOpportunityPage"),
 );
 const AdminSurveys = lazy(() => import("./pages/admin/adminSurveys"));
+const PublicSurveyAnswer = lazy(() => import("./pages/PublicSurveyAnswer"));
+const AdminSurveyFormPage = lazy(() => import("./pages/admin/AdminSurveyFormPage"));
+const SendSurveyPage = lazy(() => import("./pages/admin/SendSurveyPage"));
 const AdminEvents = lazy(() => import("./pages/admin/adminEvents"));
 const AdminCertificates = lazy(() => import("./pages/admin/adminCertificates"));
 const AdminActivityAttendance = lazy(
@@ -96,7 +99,7 @@ const MagicLinkVerification = lazy(() => import("./auth/magic-link-verify"));
 const SetupPassword = lazy(() => import("./auth/setup-password"));
 import { Roles } from "./utils/roles";
 import { scrollToTop } from "./lib/scroll";
-import { setWorkspaceThemeEnabled } from "./lib/theme";
+import { isLightThemePage, setWorkspaceThemeEnabled } from "./lib/theme";
 
 const ProtectedRoute = ({
   children,
@@ -324,6 +327,22 @@ function AppRoutes() {
             <AdminJobs />
           </ProtectedRoute>
         }
+      />
+      <Route
+        path="/admin/surveys/new"
+        element={<ProtectedRoute allowedRoles={[Roles.ADMIN]}><AdminSurveyFormPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/admin/surveys/send"
+        element={<ProtectedRoute allowedRoles={[Roles.ADMIN]}><SendSurveyPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/admin/surveys/:surveyId/edit"
+        element={<ProtectedRoute allowedRoles={[Roles.ADMIN]}><AdminSurveyFormPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/admin/surveys/:surveyId/responses"
+        element={<ProtectedRoute allowedRoles={[Roles.ADMIN]}><AdminSurveyFormPage /></ProtectedRoute>}
       />
       <Route
         path="/admin/surveys"
@@ -725,6 +744,16 @@ function AppRoutes() {
   );
 }
 
+function WorkspaceTheme({ children }) {
+  const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  const enabled = !isLightThemePage(pathname) && (loading || (!!user && !user.passwordSetupRequired));
+  useLayoutEffect(() => {
+    setWorkspaceThemeEnabled(enabled);
+  }, [enabled]);
+  return children;
+}
+
 function MemberPages() {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
@@ -736,12 +765,8 @@ function MemberPages() {
     "/verify-magic-link",
     "/setup-password",
   ].includes(pathname.replace(/\/+$/, ""));
-  const workspaceTheme = !!user && !user.passwordSetupRequired && !isAuthPage;
-  useLayoutEffect(() => {
-    setWorkspaceThemeEnabled(workspaceTheme);
-  }, [workspaceTheme]);
   if (loading && !isAuthPage) {
-    return <GraduationCapLoader label="Checking your session" />;
+    return <PageSkeleton pathname={pathname} label="Checking your session" />;
   }
   const isMember = [Roles.STUDENT, Roles.ALUMNI].includes(user?.role);
   return (
@@ -789,17 +814,23 @@ function ScrollToTop() {
   return null;
 }
 
+function ApplicationPages() {
+  const { pathname } = useLocation();
+  // Public invitations remain usable regardless of login, password setup,
+  // community guards, or the quarterly employment tracer gate.
+  if (pathname.replace(/\/+$/, '') === '/survey-invitations') {
+    return <Suspense fallback={<GraduationCapLoader label="Loading tracer study" />}><Routes><Route path="/survey-invitations" element={<PublicSurveyAnswer />} /></Routes></Suspense>;
+  }
+  return <AuthProvider>
+    <WorkspaceTheme><CommunityGuard><ChatProvider><MemberPages /></ChatProvider></CommunityGuard></WorkspaceTheme>
+  </AuthProvider>;
+}
+
 function App() {
   return (
     <Router>
       <ScrollToTop />
-      <AuthProvider>
-        <CommunityGuard>
-          <ChatProvider>
-            <MemberPages />
-          </ChatProvider>
-        </CommunityGuard>
-      </AuthProvider>
+      <ApplicationPages />
     </Router>
   );
 }

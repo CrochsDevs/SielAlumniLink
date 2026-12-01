@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../../utils/axios';
+import DataPagination from '../ui/data-pagination';
+import { ADMIN_ROWS_PER_PAGE } from '../../utils/admin-pagination';
+import { dashboardPanel } from './DashboardOverview';
+import { participationView } from '../../utils/survey-participation';
+
+const selectClass = 'mt-1 w-full rounded-lg border border-zinc-300 bg-white p-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
+
+function ResponseRateChart({ rows }) {
+  return <figure className="rounded-2xl border border-zinc-200 bg-zinc-50/60 p-4 sm:p-6 dark:border-zinc-700 dark:bg-zinc-950/30">
+    <figcaption className="flex flex-wrap items-start justify-between gap-3">
+      <div><h3 className="font-semibold">Response rate by academic year</h3><p className="mt-1 text-xs text-zinc-500">Percentage of target alumni who submitted the selected questionnaire.</p></div>
+      <div className="flex flex-wrap gap-4 text-xs text-zinc-500"><span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />Submitted</span><span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-zinc-200 dark:bg-zinc-700" />Not submitted</span></div>
+    </figcaption>
+    <div className="mt-6 max-h-[32rem] space-y-5 overflow-y-auto pr-2" aria-label="Response percentage graph">
+      {rows.map(row => {
+        const percent = row.target ? Math.round(row.submitted / row.target * 1000) / 10 : 0;
+        return <div key={row.year}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm"><strong className="font-medium">{row.year}</strong><span className="text-xs tabular-nums text-zinc-500">{row.target ? `${row.submitted.toLocaleString()} / ${row.target.toLocaleString()} submitted` : 'No targets for this questionnaire'} <strong className="ml-2 text-sm text-emerald-700 dark:text-emerald-400">{row.target ? `${percent}%` : 'N/A'}</strong></span></div>
+          <div role="img" aria-label={row.target ? `${row.year}: ${percent}% submitted, ${row.submitted} of ${row.target} target alumni; ${row.target - row.submitted} not submitted.` : `${row.year}: no target alumni for this questionnaire`} title={row.target ? `${row.year}: ${row.submitted} submitted / ${row.target} targets` : 'No target alumni'} className="relative h-8 overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-700">
+            <div className="absolute inset-0 flex justify-evenly" aria-hidden="true">{[25, 50, 75].map(tick => <span key={tick} className="h-full border-l border-white/60 dark:border-zinc-900/40" />)}</div>
+            <div className="relative h-full rounded-md bg-emerald-600 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
+          </div>
+        </div>;
+      })}
+    </div>
+    <div className="mt-3 flex justify-between text-[11px] tabular-nums text-zinc-500" aria-hidden="true">{[0, 25, 50, 75, 100].map(value => <span key={value}>{value}%</span>)}</div>
+    <p className="mt-4 text-xs text-zinc-500">All academic years matching the selected filters are included.</p>
+  </figure>;
+}
+
+export default function DashboardSurveyParticipation({ revision }) {
+  const [surveys, setSurveys] = useState([]);
+  const [surveyId, setSurveyId] = useState('');
+  const [alumni, setAlumni] = useState([]);
+  const [year, setYear] = useState('');
+  const [program, setProgram] = useState('');
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
+  useEffect(() => {
+    let active = true;
+    setLoading(true); setError('');
+    Promise.all([api.get('/surveys', { params: { all: 'true' } }), api.get('/users', { params: { role: 'alumni' } })]).then(([response, users]) => {
+      if (!active) return;
+      const forms = response.data.data || [];
+      setSurveys(forms);
+      setAlumni(users.data.data || []);
+      setSurveyId(previous => forms.some(form => form._id === previous) ? previous : forms[0]?._id || '');
+    }).catch(() => { if (active) setError('Unable to load questionnaires or alumni academic years.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [revision, retry]);
+  useEffect(() => {
+    let active = true;
+    setReport(null); setPage(1);
+    if (!surveyId) return;
+    setError('');
+    api.get(`/surveys/${surveyId}/participation`).then(response => {
+      if (active) setReport(response.data.data);
+    }).catch(err => { if (active) setError(err.response?.data?.message || 'Unable to load response rates.'); });
+    return () => { active = false; };
+  }, [surveyId, revision, retry]);
+  const groups = report?.groups || [];
+  const { rows, years, programs } = participationView(groups, alumni, { year, program });
+  const total = rows.reduce((sum, row) => ({ target: sum.target + row.target, submitted: sum.submitted + row.submitted }), { target: 0, submitted: 0 });
+  const rate = row => row.target ? `${Math.round(row.submitted / row.target * 1000) / 10}%` : '—';
+  const pages = Math.max(1, Math.ceil(rows.length / perPage));
+  const currentPage = Math.min(page, pages);
+  return <section className={dashboardPanel + ' space-y-5'}>
+    <div><h2 className="text-lg font-semibold">Questionnaire responses</h2><p className="mt-1 text-sm text-zinc-500">View submitted responses by academic year and program.</p></div>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <label className="text-sm">Questionnaire<select className={selectClass} value={surveyId} onChange={event => setSurveyId(event.target.value)}><option value="">Choose questionnaire</option>{surveys.map(form => <option key={form._id} value={form._id}>{form.title}</option>)}</select></label>
+      <label className="text-sm">Academic year<select className={selectClass} value={year} onChange={event => { setYear(event.target.value); setPage(1); }}><option value="">All academic years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
+      <label className="text-sm">Program / course<select className={selectClass} value={program} onChange={event => { setProgram(event.target.value); setPage(1); }}><option value="">All programs</option>{programs.map(value => <option key={value}>{value}</option>)}</select></label>
+    </div>
+    {error ? <p role="alert">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>Retry</button></p> : loading || (surveyId && !report) ? <p role="status">Loading response rates…</p> : !surveyId ? <p>Choose a questionnaire to view its response rate.</p> : <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Target alumni', total.target], ['Submitted', total.submitted], ['Not submitted', total.target - total.submitted], ['Response rate', rate(total)]].map(([label, value]) => <div key={label} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700"><p className="text-xs text-zinc-500">{label}</p><strong className="mt-1 block text-2xl tabular-nums">{value}</strong></div>)}</div>
+      {!rows.length ? <p>No alumni match the selected academic year and program. Manage recipients on <Link className="text-emerald-600 underline" to="/admin/surveys">Tracer Study</Link> to establish the questionnaire audience.</p> : <>
+        <ResponseRateChart rows={rows} />
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Response rates by graduation academic year</caption><thead><tr>{['Academic year', 'Target alumni', 'Submitted', 'Not submitted', 'Response rate'].map(label => <th className="whitespace-nowrap p-3" scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{rows.slice((currentPage - 1) * perPage, currentPage * perPage).map(row => <tr className="border-t border-zinc-200 dark:border-zinc-700" key={row.year}><th scope="row" className="p-3 font-medium">{row.year}</th><td className="p-3">{row.target}</td><td className="p-3">{row.submitted}</td><td className="p-3">{row.target - row.submitted}</td><td className="min-w-40 p-3"><div className="flex items-center gap-3">{row.target > 0 && <progress className="w-24 accent-emerald-600" aria-label={`${row.year} response rate`} max={row.target} value={row.submitted} />}<strong>{rate(row)}</strong></div></td></tr>)}</tbody></table></div>
+        <DataPagination page={currentPage} totalPages={pages} onPageChange={setPage} perPage={perPage} onPerPageChange={value => { setPerPage(value); setPage(1); }} totalItems={rows.length} itemLabel="academic years" />
+      </>}
+      <div className="space-y-2 text-xs text-zinc-500">
+        <p>Academic years come from Users. Response rate = submitted / target alumni. N/A means no target alumni for this questionnaire; Unassigned means no graduation year is recorded.</p>
+        {!!report?.outsideAudience && <p>{report.outsideAudience} additional respondent(s) submitted outside the recorded target audience. This questionnaire-wide count is excluded from the response rate and the filters above.</p>}
+      </div>
+    </>}
+  </section>;
+}

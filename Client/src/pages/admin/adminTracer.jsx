@@ -39,12 +39,12 @@ export default function AdminTracer() {
       <div className="lg:pl-64">
         <AdminTopbar
           user={user}
-          title="Tracer Study"
+          title="Employment Tracer"
           onMenuClick={() => setSidebarOpen(true)}
         />
         <main className="workspace-page mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
-          <PageHeader title="Tracer Study" description="Track graduate employment, program alignment, and outcomes after graduation." />
-          <AdminTabs label="Tracer study views" value={view} onChange={changeView} items={views.map(item => ({ id: item.id, label: item.label }))} />
+          <PageHeader title="Employment Tracer" description="Track whether alumni are employed, review their employment status, and monitor job alignment after graduation." />
+          <AdminTabs label="Employment tracer views" value={view} onChange={changeView} items={views.map(item => ({ id: item.id, label: item.label }))} />
 
           {view === "alignment" ? (
             <ProgramAlignmentReport />

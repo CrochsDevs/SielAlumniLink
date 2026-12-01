@@ -1,28 +1,48 @@
-.member-workspace.admin-workspace main.admin-users table {
-  min-width: 2000px;
+.admin-users-bulk-toolbar { display: grid; gap: 14px; padding: 16px 20px; border-bottom: 1px solid hsl(var(--border)); }
+.admin-users-filter-row, .admin-users-bulk-action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; min-width: 0; }
+.admin-users-filter-row { justify-content: space-between; }
+.admin-users-bulk-action-row { padding-top: 14px; border-top: 1px solid hsl(var(--border)); }
+.admin-users-invitation-limit { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted) / .35); color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.5; }
+.admin-users-invitation-limit > svg { flex-shrink: 0; }
+.admin-users-invitation-limit strong { color: hsl(var(--foreground)); font-weight: 500; }
+.admin-users-limit-reset { display: block; }
+@media (max-width: 640px) {
+  .admin-users-filter-row > .admin-tabs { max-width: 100%; overflow-x: auto; }
+  .admin-users-invitation-filter { width: 100%; flex-wrap: wrap; }
+  .admin-users-invitation-filter select { flex: 1; min-width: 0; }
+  .admin-users-selection-actions { flex-basis: 100%; }
+  .admin-users-bulk-action-row > .admin-button { width: 100%; justify-content: center; }
+}
+.admin-users-invitation-filter { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; }
+.admin-users-invitation-filter select { padding: 9px 12px; border: 1px solid hsl(var(--border)); border-radius: 9px; background: hsl(var(--card)); color: hsl(var(--foreground)); font: inherit; }
+.admin-users-selection-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; flex: 1; font-size: 13px; }
+.admin-users-selection-actions > span { color: hsl(var(--muted-foreground)); }
+.admin-users-selection-actions button:not(.admin-button), .admin-users-bulk-feedback > button { color: hsl(var(--primary)); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.admin-users-selection-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.admin-users-checkbox { width: 22px; height: 22px; accent-color: hsl(var(--primary)); cursor: pointer; vertical-align: middle; }
+.admin-users-checkbox:disabled { cursor: not-allowed; opacity: .4; }
+.admin-users-bulk-feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 20px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--muted) / .4); font-size: 13px; line-height: 1.6; }
+.admin-users-bulk-feedback details { flex-basis: 100%; }
+.admin-users-bulk-feedback summary { cursor: pointer; font-weight: 600; }
+.admin-users-bulk-feedback ul { max-height: 160px; overflow: auto; margin: 8px 0 0; padding-left: 20px; list-style: disc; overflow-wrap: anywhere; }
+
+.member-workspace.admin-workspace main.admin-users .admin-users-table {
+  table-layout: fixed;
 }
 
-.member-workspace.admin-workspace main.admin-users table :is(th, td):nth-child(1) {
-  min-width: 140px;
+.member-workspace.admin-workspace main.admin-users .admin-users-table :is(th, td) {
+  vertical-align: top;
   white-space: nowrap;
 }
 
-.member-workspace.admin-workspace main.admin-users table :is(th, td):nth-child(2) {
-  min-width: 240px;
+.member-workspace.admin-workspace main.admin-users .admin-users-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.member-workspace.admin-workspace main.admin-users table :is(th, td):nth-child(3) {
-  min-width: 280px;
-  max-width: 360px;
-}
-
-.member-workspace.admin-workspace main.admin-users table :is(th, td):nth-child(7) {
-  min-width: 280px;
-  white-space: nowrap;
-}
-
-.member-workspace.admin-workspace main.admin-users table :is(th, td):nth-child(12) {
-  min-width: 160px;
+.member-workspace.admin-workspace main.admin-users .admin-users-table td:is([data-column="address"], [data-column="program"]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .admin-register-dialog {
@@ -65,7 +85,7 @@
 .admin-register-field input[type="date"] { min-width: 0; }
 .admin-register-field :is(input, select):disabled { opacity: .65; }
 .admin-register-close:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
-.admin-user-invitation { display: flex; align-items: flex-start; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 11px; font-weight: 500; }
+.admin-user-invitation { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 11px; font-weight: 500; }
 .admin-invitation-badge { color: #146c3a; }
 .admin-invitation-badge.is-failed { color: #b45309; }
 .admin-user-invitation button { display: inline-flex; align-items: center; gap: 5px; padding-block: 4px; color: #146c3a; text-decoration: underline; text-underline-offset: 3px; }
@@ -79,15 +99,4 @@
   .admin-register-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .admin-register-field :is(input, select) { font-size: 16px; }
   .admin-register-footer > * { flex: 1; }
-}
-
-.member-workspace.admin-workspace main.admin-users table :is(th, td):nth-child(9) {
-  min-width: 260px;
-  max-width: 340px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.member-workspace.admin-workspace main.admin-users table :is(th, td):nth-child(10) {
-  min-width: 160px;
-  white-space: nowrap;
 }

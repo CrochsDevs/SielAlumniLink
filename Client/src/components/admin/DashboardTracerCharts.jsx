@@ -57,7 +57,7 @@ export default function DashboardTracerCharts({ revision = 0 }) {
         setYears(response.data.periods?.years || []);
       })
       .catch(error => {
-        if (!controller.signal.aborted) setResult({ key, error: error.response?.data?.message || "Unable to load tracer study charts." });
+        if (!controller.signal.aborted) setResult({ key, error: error.response?.data?.message || "Unable to load employment tracer charts." });
       });
     return () => controller.abort();
   }, [year, quarter, key]);
@@ -83,14 +83,14 @@ export default function DashboardTracerCharts({ revision = 0 }) {
 
   return <section className="dashboard-tracer space-y-4" aria-labelledby="dashboard-tracer-title">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 id="dashboard-tracer-title" className="text-sm font-semibold">Tracer study insights</h2><p className="dashboard-panel-subtitle">Latest response per alumnus within the selected tracing period.</p></div>
-      <Link className="dashboard-view-link" to={reportLink}>View tracer study <ArrowUpRight size={13} /></Link>
+      <div><h2 id="dashboard-tracer-title" className="text-sm font-semibold">Employment tracer insights</h2><p className="dashboard-panel-subtitle">Latest response per alumnus within the selected tracing period.</p></div>
+      <Link className="dashboard-view-link" to={reportLink}>View employment tracer <ArrowUpRight size={13} /></Link>
     </div>
     <div className="flex flex-wrap gap-3">
       <label className="tracer-chart-filter">Tracing year<select aria-label="Tracing year" value={year} onChange={event => setYear(event.target.value)}><option value="all">All tracing years</option>{years.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       <label className="tracer-chart-filter">Quarter<select aria-label="Quarter" value={quarter} onChange={event => setQuarter(event.target.value)}><option value="all">All quarters</option><option value="1">Q1 · Jan–Mar</option><option value="2">Q2 · Apr–Jun</option><option value="3">Q3 · Jul–Sep</option><option value="4">Q4 · Oct–Dec</option></select></label>
     </div>
-    {!current ? <ContentSkeleton variant="cards" count={3} label="Loading tracer study charts..." /> : current.error ?
+    {!current ? <ContentSkeleton variant="cards" count={3} label="Loading employment tracer charts..." /> : current.error ?
       <div className="dashboard-card" role="alert">{current.error} <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Retry tracer charts</button></div> : !total ?
       <div className="dashboard-card"><p className="text-sm font-medium">No tracer responses for this period.</p><p className="dashboard-panel-subtitle">Choose another tracing year or quarter to view graduate outcomes.</p></div> :
       <>

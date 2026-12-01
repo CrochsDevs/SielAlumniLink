@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../ui/Skeleton";
 import {
   flexRender,
@@ -134,7 +135,7 @@ export default function ProgramAlignmentReport() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(50);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const generation = useRef(0);
   const load = useCallback(async () => {
     const request = ++generation.current;
@@ -469,7 +470,7 @@ export default function ProgramAlignmentReport() {
                 </h3>
                 <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-500 dark:text-zinc-400">
                   Try another program or period. Alumni need to submit the
-                  Tracer Study at the relevant time; older responses cannot
+                  Employment Tracer at the relevant time; older responses cannot
                   establish what their job was 3–5 years after graduation.
                 </p>
               </div>

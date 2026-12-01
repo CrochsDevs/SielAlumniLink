@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../../components/ui/Skeleton";
 import GraduationCapLoader from "../../components/ui/GraduationCapLoader";
 import { AdminTabs, AdminButton } from "../../components/admin/AdminUI";
@@ -47,7 +48,7 @@ export default function AdminCertificates() {
   const [query, setQuery] = useState("");
   const [activity, setActivity] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const [checked, setChecked] = useState([]);
   const [recipientIds, setRecipientIds] = useState([]);
   const [recipientQuery, setRecipientQuery] = useState("");

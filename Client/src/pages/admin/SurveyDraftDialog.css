@@ -1,0 +1,21 @@
+.survey-draft-dialog { width: min(460px, calc(100vw - 32px)); max-height: 90dvh; margin: auto; padding: 0; overflow-y: auto; border: 1px solid #c5d7cb; border-radius: 18px; background: #fff; color: #20332a; box-shadow: 0 20px 70px rgb(0 0 0 / 20%); }
+.survey-draft-dialog::backdrop { background: rgb(12 25 18 / 48%); backdrop-filter: blur(3px); }
+.survey-draft-content { padding: 28px; }
+.survey-draft-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 18px; border-radius: 12px; background: #e3f3e9; color: #16733e; }
+.survey-draft-dialog h2 { margin: 0; font-size: 23px; font-weight: 650; line-height: 1.3; }
+.survey-draft-dialog p { margin: 12px 0 20px; color: #617369; font-size: 14px; line-height: 1.7; }
+.survey-draft-details { display: grid; gap: 7px; padding: 15px; border: 1px solid #d6e5dc; border-radius: 10px; background: #f1f8f4; overflow-wrap: anywhere; }
+.survey-draft-details strong { font-size: 14px; font-weight: 600; }
+.survey-draft-details span { color: #617369; font-size: 12px; line-height: 1.6; }
+.survey-draft-actions { display: flex; gap: 10px; margin-top: 24px; }
+.survey-draft-actions button { flex: 1; min-height: 43px; padding: 10px 12px; border: 1px solid #c7d5cc; border-radius: 9px; font-size: 14px; font-weight: 600; box-shadow: 0 2px 4px rgb(20 40 30 / 7%); }
+.survey-draft-actions .survey-draft-continue { border-color: hsl(var(--primary)); background: hsl(var(--primary)); color: #fff; }
+.survey-draft-discard { background: #fff; color: #42594b; }
+.survey-draft-dialog .survey-draft-new { display: block; width: 100%; margin-top: 16px; padding: 8px; color: #39734f; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.survey-draft-dialog button:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+.dark .survey-draft-dialog { border-color: #43574a; background: #1c241f; color: #edf5ef; }
+.dark .survey-draft-dialog p, .dark .survey-draft-details span { color: #afc2b5; }
+.dark .survey-draft-icon, .dark .survey-draft-details { background: #273b2e; border-color: #45604e; color: #d0ebd9; }
+.dark .survey-draft-discard { background: #26332b; border-color: #526959; color: #e0eee5; }
+.dark .survey-draft-dialog .survey-draft-new { color: #a6dbb7; }
+@media (max-width: 420px) { .survey-draft-content { padding: 23px; } .survey-draft-actions { flex-direction: column-reverse; } }

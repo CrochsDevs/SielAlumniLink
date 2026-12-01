@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../ui/Skeleton";
 import { Link } from "react-router-dom";
 import useJobDeadline, {
@@ -607,7 +608,7 @@ export default function CareerBoard({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(isAdmin ? ADMIN_ROWS_PER_PAGE : 10);
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const [categories, setCategories] = useState(

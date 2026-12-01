@@ -38,7 +38,7 @@ const AlumniSurveys = () => {
       <div className="lg:pl-64">
         <AlumniTopbar
           user={user}
-          title="Surveys"
+          title="Tracer Study"
           onMenuClick={() => setSidebarOpen(true)}
         />
 
@@ -51,29 +51,29 @@ const AlumniSurveys = () => {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-brand dark:text-emerald-300">Alumni voice</p>
-                <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white">Surveys</h1>
+                <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white">Tracer Study</h1>
                 <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">Share your experience and help improve the alumni community.</p>
                 {!loading && surveys.length > 0 && (
                   <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/80 px-3 py-1 text-[11px] font-bold text-zinc-600 dark:border-emerald-900 dark:bg-zinc-900/70 dark:text-zinc-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                    {surveys.length} {surveys.length === 1 ? "survey" : "surveys"} available
+                    {surveys.length} {surveys.length === 1 ? "tracer study" : "tracer studies"} available
                   </span>
                 )}
               </div>
             </div>
           </section>
           {loading ? (
-            <ContentSkeleton variant="list" count={3} label="Loading surveys..." />
+            <ContentSkeleton variant="list" count={3} label="Loading tracer studies..." />
           ) : surveys.length === 0 ? (
             <div className="rounded-3xl border border-brand/10 bg-white dark:bg-zinc-900 p-10 text-center shadow-sm">
               <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-brand dark:text-brand">
                 <ClipboardList className="h-6 w-6" />
               </span>
               <p className="text-[14px] font-bold text-zinc-800 dark:text-zinc-100">
-                No surveys right now
+                No tracer studies right now
               </p>
               <p className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400">
-                Check back later for new surveys.
+                Check back later for new tracer studies.
               </p>
             </div>
           ) : (

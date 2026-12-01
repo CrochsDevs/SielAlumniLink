@@ -1,3 +1,4 @@
+import DashboardSurveyParticipation from '../../components/admin/DashboardSurveyParticipation';
 import ContentSkeleton from "../../components/ui/Skeleton";
 import {
   flexRender,
@@ -173,11 +174,11 @@ function Chart({ report, period }) {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = searchParams.get("view") === "tracer" ? "tracer" : "overview";
+  const view = ["tracer", "questionnaires"].includes(searchParams.get("view")) ? searchParams.get("view") : "overview";
   const changeView = (nextView) => {
     setSearchParams(previous => {
       const next = new URLSearchParams(previous);
-      if (nextView === "tracer") next.set("view", "tracer");
+      if (nextView !== "overview") next.set("view", nextView);
       else next.delete("view");
       return next;
     });
@@ -255,7 +256,8 @@ export default function AdminDashboard() {
               onChange={changeView}
               items={[
                 { id: "overview", label: "Overview", icon: LayoutDashboard },
-                { id: "tracer", label: "Tracer study insights", icon: ChartNoAxesCombined },
+                { id: "questionnaires", label: "Questionnaire responses", icon: ChartNoAxesCombined },
+                { id: "tracer", label: "Employment tracer insights", icon: ChartNoAxesCombined },
               ]}
             />
           </div>
@@ -349,6 +351,7 @@ export default function AdminDashboard() {
             </>
           )}
           </div>
+          {view === "questionnaires" && <DashboardSurveyParticipation revision={revision} />}
           <div hidden={view !== "tracer"}>
             <DashboardTracerCharts revision={revision} />
           </div>

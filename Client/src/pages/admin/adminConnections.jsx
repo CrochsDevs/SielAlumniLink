@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../../components/ui/Skeleton";
 import {
   flexRender,
@@ -106,7 +107,7 @@ function useLiveConnectionPage(endpoint, params, setPage) {
 function ConnectionDetails({ member, onClose }) {
   const dialog = useRef(null);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const { data, loading, error, refresh } = useLiveConnectionPage(
     `/connections/members/${member._id}`,
     { page, limit: perPage },
@@ -207,7 +208,7 @@ export default function AdminConnections() {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const [selectedMember, setSelectedMember] = useState(null);
   const { data, loading, error, refresh } = useLiveConnectionPage(
     "/connections/members",

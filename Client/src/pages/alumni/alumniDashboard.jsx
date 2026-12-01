@@ -365,7 +365,7 @@ const AlumniDashboard = () => {
             <div className="rounded-2xl border border-brand/10 bg-gradient-to-br from-brand to-brand p-4 text-white shadow-sm dark:from-zinc-900 dark:to-zinc-900">
               <p className="flex items-center gap-1.5 text-[12.5px] font-bold">
                 <ClipboardCheck className="h-4 w-4" />
-                Tracer Study
+                Employment Tracer
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-white/70">
                 Update your details every quarter to keep university records
@@ -376,7 +376,7 @@ const AlumniDashboard = () => {
                 onClick={() => navigate("/alumni/tracer")}
                 className="mt-3 w-full rounded-xl bg-white dark:bg-zinc-900 py-2 text-[12px] font-bold text-brand transition hover:bg-emerald-50"
               >
-                Update Tracer Study
+                Update Employment Tracer
               </button>
             </div>
           </aside>
@@ -388,7 +388,7 @@ const AlumniDashboard = () => {
               {[
                 { key: "feed", label: "Feed" },
                 { key: "mentorship", label: "Mentorship" },
-                { key: "tracer", label: "Tracer Study" },
+                { key: "tracer", label: "Employment Tracer" },
                 { key: "announcements", label: "Announcements" },
               ].map(({ key, label }) => (
                 <button

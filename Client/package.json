@@ -28,6 +28,7 @@
     "clsx": "^2.1.1",
     "dompurify": "^3.4.17",
     "emoji-picker-react": "^4.22.3",
+    "exceljs": "^4.4.0",
     "goey-toast": "^0.5.0",
     "lucide-react": "^1.48.0",
     "postcss": "^8.4.47",

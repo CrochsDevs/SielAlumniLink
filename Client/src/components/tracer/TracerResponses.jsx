@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../ui/Skeleton";
 import {
   flexRender,
@@ -137,7 +138,7 @@ export default function TracerResponses() {
   const changeColumn = (key, value) => { setColumnFilters(previous => ({ ...previous, [key]: value })); setPage(1); };
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(50);
+  const [perPage, setPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const changePeriod = (key, value) => {
     // Read the latest URL so rapid year/quarter selections retain both values.
     const next = new URLSearchParams(window.location.search);
@@ -302,7 +303,7 @@ export default function TracerResponses() {
         </h2>
         <p className="mt-1 text-xs leading-6 text-zinc-500 dark:text-zinc-400">
           Graduate survey submissions and employment outcomes reported in the
-          Tracer Study form. Select a tracing year and quarter to review the latest response per user in that period (Philippine time).
+          Employment Tracer form. Select a tracing year and quarter to review the latest response per user in that period (Philippine time).
         </p>
       </div>
 
@@ -404,7 +405,7 @@ export default function TracerResponses() {
         <div
           data-tracer-table
           role="region"
-          aria-label="Tracer study responses"
+          aria-label="Employment tracer responses"
           aria-describedby="tracer-scroll-hint"
           tabIndex={0}
           className="max-h-[600px] overflow-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary"
@@ -526,7 +527,7 @@ export default function TracerResponses() {
                     </div>
                     <p className="mt-0.5 text-[12px] text-zinc-400 dark:text-zinc-500">
                       {responses.length === 0
-                        ? (yearFilter !== 'all' || quarterFilter !== 'all' ? 'Choose another year or quarter.' : 'Alumni answer via the Tracer Study form.')
+                        ? (yearFilter !== 'all' || quarterFilter !== 'all' ? 'Choose another year or quarter.' : 'Alumni answer via the Employment Tracer form.')
                         : "Try a different keyword or filter."}
                     </p>
                   </td>

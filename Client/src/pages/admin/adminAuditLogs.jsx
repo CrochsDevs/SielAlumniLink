@@ -1,3 +1,4 @@
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import ContentSkeleton from "../../components/ui/Skeleton";
 import { flexRender, getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -45,7 +46,7 @@ export default function AdminAuditLogs() {
   const [auditCategory, setAuditCategory] = useState('all');
   const [auditError, setAuditError] = useState('');
   const [auditPage, setAuditPage] = useState(1);
-  const [auditPerPage, setAuditPerPage] = useState(10);
+  const [auditPerPage, setAuditPerPage] = useState(ADMIN_ROWS_PER_PAGE);
   const auditPending = useRef(false);
   const fetchAudit = useCallback(async () => {
     if (auditPending.current) return;
