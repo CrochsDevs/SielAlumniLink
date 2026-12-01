@@ -21,6 +21,7 @@ import { createMemberActivityService } from "../activity/member-activity.service
 import {
   registerInvitedUser,
   resendUserInvitation,
+  importUsers,
 } from "./user-invitations.controllers.js";
 import { createAuthLimiter } from "../auth/auth-limits.js";
 
@@ -67,6 +68,7 @@ router.post("/graduate", authorize(Roles.ADMIN), graduateUser);
 router.post("/sync", authorize(Roles.ADMIN), syncUsers);
 
 // Management: admin only
+router.post('/import', authorize(Roles.ADMIN), importUsers);
 router.post(
   "/invitations",
   authorize(Roles.ADMIN),

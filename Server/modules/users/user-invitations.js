@@ -54,8 +54,11 @@ export function invitationProfile(body) {
     "birthday",
     "contact_no",
     "student_number",
+    "alumni_id",
+    "sex",
     "source_user_type",
     "program",
+    "graduation_academic_year",
     "year_level",
     "section",
     "status",
@@ -85,6 +88,7 @@ export function createUserInvitations({
   transaction,
   sendEmail,
   frontendUrl,
+  reserveDailyInvitation = async () => async () => {},
   now = () => new Date(),
 }) {
   const auth = db.collection("auth");
@@ -106,7 +110,7 @@ export function createUserInvitations({
     return url.origin;
   };
 
-  async function deliver(authId, requestOrigin) {
+  async function deliver(authId, requestOrigin, actor) {
     const frontend = origin(requestOrigin);
     const at = now();
     const account = await auth.findOne({ _id: authId });
@@ -118,8 +122,11 @@ export function createUserInvitations({
       throw failure(404, "Invitable account not found.");
     if (account.passwordSetupRequired === false)
       throw failure(409, "This user has already set a password.");
+    const releaseDailyInvitation = await reserveDailyInvitation(actor);
+    let claimed;
+    try {
     // A single atomic claim prevents duplicate emails from double-clicks or tabs.
-    const claimed = await auth.findOneAndUpdate(
+    claimed = await auth.findOneAndUpdate(
       {
         _id: authId,
         disabledAt: null,
@@ -144,11 +151,17 @@ export function createUserInvitations({
       },
       { returnDocument: "after" },
     );
-    if (!claimed)
+    } catch (error) {
+      await releaseDailyInvitation();
+      throw error;
+    }
+    if (!claimed) {
+      await releaseDailyInvitation();
       throw failure(
         429,
         "Please wait one minute before sending another invitation.",
       );
+    }
     const token = randomBytes(32).toString("hex");
     const tokenHash = resetTokenHash(token);
     const expiresAt = new Date(
@@ -195,7 +208,10 @@ export function createUserInvitations({
   return {
     async register(body, actor, requestOrigin) {
       const profile = invitationProfile(body);
-      origin(requestOrigin);
+      if (body.sendInvitation !== undefined && typeof body.sendInvitation !== "boolean")
+        throw failure(400, "Invalid invitation option.");
+      const sendInvitation = body.sendInvitation !== false;
+      if (sendInvitation) origin(requestOrigin);
       const authId = new ObjectId();
       const at = now();
       try {
@@ -231,6 +247,7 @@ export function createUserInvitations({
               isVerified: true,
               passwordSetupRequired: true,
               registrationSource: "manual",
+              ...(!sendInvitation ? { invitation: { delivery: "not_sent" } } : {}),
               registeredBy: String(actor._id),
               sourceIsActive: true,
               sourceDeletedAt: null,
@@ -258,11 +275,16 @@ export function createUserInvitations({
       }
       // Delivery is after the transaction: retries never resend a rolled-back
       // account, and provider failure never discards a registered user.
-      let result;
-      try {
-        result = await deliver(authId, requestOrigin);
-      } catch {
-        result = { invitationDelivery: "failed", invitationExpiresAt: null };
+      let result = { invitationDelivery: "not_sent", invitationExpiresAt: null };
+      if (sendInvitation) {
+        try {
+          result = await deliver(authId, requestOrigin, actor);
+        } catch (error) {
+          const dailyLimit = error.code === 'DAILY_INVITATION_LIMIT';
+          result = { invitationDelivery: dailyLimit ? 'not_sent' : 'failed', invitationExpiresAt: null,
+            ...(dailyLimit ? { invitationError: error.message } : {}) };
+          await auth.updateOne({ _id: authId }, { $set: { 'invitation.delivery': result.invitationDelivery } });
+        }
       }
       return {
         authId: String(authId),
@@ -272,10 +294,10 @@ export function createUserInvitations({
         ...result,
       };
     },
-    async resend(id, requestOrigin) {
+    async resend(id, requestOrigin, actor) {
       if (!ObjectId.isValid(id))
         throw failure(404, "Invitable account not found.");
-      return deliver(new ObjectId(id), requestOrigin);
+      return deliver(new ObjectId(id), requestOrigin, actor);
     },
   };
 }

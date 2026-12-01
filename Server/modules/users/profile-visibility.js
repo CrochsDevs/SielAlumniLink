@@ -24,10 +24,14 @@ const publicDetails = [
 const privateFields = [
   "email",
   "studentId",
+  "alumniId",
+  "sex",
   "yearLevel",
   "section",
   "academicStatus",
   "graduatedAt",
+  "graduationAcademicYear",
+  "graduationYearSource",
   "contactNumber",
   "createdAt",
   "updatedAt",
@@ -61,6 +65,8 @@ export const profileProjection = Object.fromEntries(
     "employmentHistory",
     "sourceIsActive",
     "sourceDeletedAt",
+    "directorySource",
+    "sourceId",
   ].map((key) => [key, 1]),
 );
 

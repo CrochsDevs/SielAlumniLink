@@ -1,4 +1,6 @@
-# Tracer Study: program–job alignment
+# Employment Tracer: program–job alignment
+
+Alumni receive six calendar months in Philippine time after their first local password setup before the first mandatory employment update. Password changes and resets do not restart this clock. Before that date the form is voluntary and does not open automatically. On the due date the existing access gate requires submission; an early voluntary response does not replace this first required update. Existing quarterly reporting continues after the initial grace period. For older accounts without a recorded password setup date, a one-time `tracerGraceStartedAt` is saved on first access to start the grace period without guessing a historical setup date.
 
 Tracer Responses, Program-Job Alignment, and Employment Reports show current profile pictures, names, and emails. The Employment History modal also shows the selected alumnus's picture. Profiles are matched using the authenticated account ID (string/ObjectId compatible), including when historical responses share the same email text. Only name and photo are projected from the directory; personal/internal fields are not returned. Missing or broken photos use the shared initials fallback. Name is included in response search and CSV export.
 

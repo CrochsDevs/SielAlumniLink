@@ -20,6 +20,15 @@ const notifyChange = async (authId, operation) => {
 const CREATABLE_ROLES = [Roles.STUDENT, Roles.ALUMNI];
 
 export const AuthModel = {
+    // Older accounts have no reliable first-password timestamp. Start their
+    // six-month grace period once, without guessing from unrelated profile edits.
+    async ensureTracerGraceStartedAt(authId) {
+        await authCollection.updateOne(
+            { _id: accountId(authId), passwordSetupAt: null, tracerGraceStartedAt: null },
+            { $set: { tracerGraceStartedAt: new Date() } }
+        );
+        return this.findById(authId);
+    },
     async setPresenceStatus(authId, status) {
         if (!['active', 'busy'].includes(status)) throw new TypeError('Invalid presence status');
         const result = await authCollection.updateOne(
@@ -51,6 +60,7 @@ export const AuthModel = {
             role: CREATABLE_ROLES.includes(role) ? role : Roles.ALUMNI,
             isVerified: true,
             passwordSetupRequired: false,
+            passwordSetupAt: new Date(),
             createdAt: new Date(),
             updatedAt: new Date()
         };
@@ -156,6 +166,8 @@ export const AuthModel = {
                 $set: {
                     password: hashedPassword,
                     passwordSetupRequired: false,
+                    ...(expectedState && (expectedState.passwordSetupRequired !== false || !expectedState.password)
+                        ? { passwordSetupAt: new Date() } : {}),
                     resetOTP: null,
                     resetOTPHash: null,
                     resetOTPExpires: null,

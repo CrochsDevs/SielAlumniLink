@@ -1,12 +1,19 @@
 import TracerModel from './tracer.models.js';
 import { tracerQuarterStatus } from './tracer.quarter.js';
 import { buildAlignmentReport, validateTracerResponse } from './tracer.alignment.js';
+import AuthModel from '../auth/auth.models.js';
 
 // Any authenticated user can open the tracer form.
 export const checkAccess = async (req, res) => {
   try {
     const response = await TracerModel.findByAuthId(req.user._id);
-    res.status(200).json({ success: true, data: { hasAccess: true, ...tracerQuarterStatus(response) } });
+    let account = req.user;
+    if (account.role === 'alumni' && !account.passwordSetupAt && !account.tracerGraceStartedAt) {
+      account = await AuthModel.ensureTracerGraceStartedAt(account._id);
+      if (!account) throw new Error('Account is unavailable');
+    }
+    res.status(200).json({ success: true, data: { hasAccess: true,
+      ...tracerQuarterStatus(response, new Date(), account.role === 'alumni' ? account : undefined) } });
   } catch (error) {
     res.status(error.status || 500).json({ success: false, message: error.message });
   }

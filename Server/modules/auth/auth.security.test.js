@@ -191,6 +191,30 @@ test('conditional password writes check both credential state and the authorized
     assert.equal((await AuthModel.updatePasswordById(account._id, 'new-hash', account)).modifiedCount, 1);
 });
 
+test('first password setup records its date while password changes preserve the original date', async t => {
+    const updates = [];
+    t.mock.method(Collection.prototype, 'updateOne', async (_filter, update) => {
+        updates.push(update.$set);
+        return { modifiedCount: 1 };
+    });
+    await AuthModel.updatePasswordById(account._id, 'first-hash', { ...account, password: undefined, passwordSetupRequired: true });
+    assert.ok(updates[0].passwordSetupAt instanceof Date);
+    await AuthModel.updatePasswordById(account._id, 'changed-hash', { ...account, passwordSetupAt: updates[0].passwordSetupAt });
+    assert.equal(Object.hasOwn(updates[1], 'passwordSetupAt'), false);
+});
+
+test('legacy tracer grace starts once using an atomic missing-date filter', async t => {
+    const started = new Date();
+    t.mock.method(Collection.prototype, 'updateOne', async (filter, update) => {
+        assert.equal(filter.passwordSetupAt, null);
+        assert.equal(filter.tracerGraceStartedAt, null);
+        assert.ok(update.$set.tracerGraceStartedAt instanceof Date);
+        return { modifiedCount: 1 };
+    });
+    t.mock.method(AuthModel, 'findById', async () => ({ ...account, tracerGraceStartedAt: started }));
+    assert.equal((await AuthModel.ensureTracerGraceStartedAt(account._id)).tracerGraceStartedAt, started);
+});
+
 test('an in-flight password change rejected by the conditional write cannot claim success', async t => {
     const log = t.mock.method(ActivityModel, 'logPasswordChange', async () => {});
     t.mock.method(AuthModel, 'findByEmail', async () => account);

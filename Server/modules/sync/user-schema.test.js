@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { mapSyncedUser } from './user-schema.js';
 import { activeAccount, sessionMatches } from '../auth/session-token.js';
 
+test('alumni identifiers and sex remain separate from student numbers', () => {
+  const profile = mapSyncedUser({
+    first_name: 'Ana', last_name: 'Cruz', source_user_type: 'alumni',
+    student_number: 'ST-001', alumni_id_number: 'AL-002', sex: 'Female',
+  });
+  assert.equal(profile.studentId, 'ST-001');
+  assert.equal(profile.alumniId, 'AL-002');
+  assert.equal(profile.sex, 'Female');
+  assert.deepEqual(mapSyncedUser(profile), profile);
+  assert.equal(mapSyncedUser({ gender: 'Male' }).sex, 'Male');
+  assert.equal(Object.hasOwn(mapSyncedUser({}), 'sex'), false);
+});
+
 test('Laravel schema maps names, BIGINT IDs, student number and source metadata', () => {
   const value = mapSyncedUser({
     id: '18446744073709551615', external_id: '9007199254740993',

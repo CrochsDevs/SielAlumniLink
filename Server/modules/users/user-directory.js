@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import { profileProjection, visibleProfile } from "./profile-visibility.js";
 import { activeAccount } from "../auth/session-token.js";
+import { withGraduationCohorts } from './graduation-cohort.js';
 
 export function createUserDirectory(db) {
   return async (viewer, role) => {
@@ -55,7 +56,8 @@ export function createUserDirectory(db) {
     const byEmail = new Map(
       accounts.map((account) => [account.email, account]),
     );
-    return profiles.flatMap((profile) => {
+    const directoryProfiles = viewer?.role === 'admin' ? await withGraduationCohorts(db, profiles) : profiles;
+    return directoryProfiles.flatMap((profile) => {
       const account = profile.authId
         ? byId.get(String(profile.authId))
         : byEmail.get(profile.email?.trim().toLowerCase());
@@ -75,6 +77,12 @@ export function createUserDirectory(db) {
       )
         return [];
       const result = visibleProfile(resolved, viewer);
+      if (viewer?.role === 'admin') {
+        result.userSource = profile.directorySource === 'synced' ? 'synced'
+          : account?.registrationSource === 'manual' ? 'imported'
+          : profile.sourceId != null || typeof account?.sourceIsActive === 'boolean'
+            || typeof profile.sourceIsActive === 'boolean' ? 'synced' : 'imported';
+      }
       if (
         viewer?.role === "admin" &&
         account?.registrationSource === "manual"

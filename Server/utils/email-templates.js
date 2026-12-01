@@ -2,6 +2,17 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[character]));
 
+export const surveyInvitationEmail = (url, title) => ({
+    subject: 'You are invited to an AlumniLink tracer study',
+    text: `You are invited to answer: ${title}\n\n${url}\n\nNo login is required. Enter the email address that received this invitation. Your personal link expires in 30 days or when the study closes. Please do not forward it.`,
+    html: emailShell({
+        preheader: 'Answer a tracer study without logging in.', label: 'Tracer study invitation',
+        title, description: 'Help us learn about your alumni journey. No login or password is required.',
+        content: `<p style="font-size:14px;line-height:24px">Enter the same email address that received this invitation. Your personal link expires in 30 days or when the study closes.</p><p><a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 24px;background:#006b32;border-radius:8px;color:white;text-decoration:none;font-weight:bold">Answer tracer study</a></p><p style="font-size:12px;word-break:break-all">If the button does not work, copy this link: ${escapeHtml(url)}</p>`,
+        security: 'This link is personal to you. Please do not forward it. It only permits answering this tracer study and does not sign you in.',
+    }),
+});
+
 const emailShell = ({ preheader, label, title, description, content, security }) => `<!DOCTYPE html>
 <html lang="en">
 <head>

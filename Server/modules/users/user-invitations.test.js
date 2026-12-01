@@ -22,6 +22,15 @@ const row = {
   contact_no: "09123456789",
 };
 const actor = { _id: "admin", role: "admin" };
+test('registration preserves alumni table fields separately from the student ID', () => {
+  const profile = invitationProfile({ ...row, alumni_id: 'AL-2024-001', sex: 'Female',
+    graduation_academic_year: '2023-2024', program: 'BS Information Technology' });
+  assert.equal(profile.alumniId, 'AL-2024-001');
+  assert.equal(profile.studentId, row.student_number);
+  assert.equal(profile.sex, 'Female');
+  assert.equal(profile.graduationAcademicYear, '2023-2024');
+  assert.equal(profile.program, 'BS Information Technology');
+});
 const at = new Date("2026-11-24T08:00:00Z");
 const same = (a, b) =>
   a instanceof Date || b instanceof Date ? +a === +b : String(a) === String(b);
@@ -46,7 +55,7 @@ function matches(doc, filter) {
     return value === null ? actual == null : same(actual, value);
   });
 }
-function fixture(frontendUrl = () => "https://alumni.example.test") {
+function fixture(frontendUrl = () => "https://alumni.example.test", reserveDailyInvitation) {
   let time = at;
   const records = { auth: [], users: [], magic_links: [] };
   const sent = [];
@@ -94,6 +103,7 @@ function fixture(frontendUrl = () => "https://alumni.example.test") {
   const service = createUserInvitations({
     db,
     frontendUrl,
+    reserveDailyInvitation,
     now: () => time,
     transaction: async (operation) => {
       const before = Object.fromEntries(
@@ -127,6 +137,25 @@ function fixture(frontendUrl = () => "https://alumni.example.test") {
   };
 }
 
+test('daily quota blocks delivery for registration and resend while preserving the new account', async () => {
+  let quotaCalls = 0;
+  const { service, records, sent } = fixture(undefined, async admin => {
+    assert.equal(admin._id, actor._id);
+    quotaCalls++;
+    throw Object.assign(new Error('Daily invitation limit reached'), { status: 429, code: 'DAILY_INVITATION_LIMIT' });
+  });
+  const result = await service.register(row, actor);
+  assert.equal(result.invitationDelivery, 'not_sent');
+  assert.match(result.invitationError, /Daily/);
+  assert.equal(records.auth.length, 1);
+  assert.equal(records.auth[0].invitation.delivery, 'not_sent');
+  await assert.rejects(service.resend(result.authId, undefined, actor), { code: 'DAILY_INVITATION_LIMIT' });
+  const addOnly = await service.register({ ...row, email: 'other@example.test', sendInvitation: false }, actor);
+  assert.equal(addOnly.invitationDelivery, 'not_sent');
+  assert.equal(quotaCalls, 2);
+  assert.equal(sent.length, 0);
+});
+
 test("manual registration creates linked passwordless records and emails a hashed single-use invitation", async () => {
   const { service, records, sent } = fixture();
   const result = await service.register(
@@ -156,6 +185,36 @@ test("manual registration creates linked passwordless records and emails a hashe
   assert.equal(records.magic_links[0].token, undefined);
   assert.equal(+records.magic_links[0].expiresAt - +at, 24 * 60 * 60 * 1000);
   assert.equal(JSON.stringify(result).includes(token), false);
+});
+
+test("add-only saves linked accounts without email configuration, tokens, or delivery attempts", async () => {
+  const f = fixture(() => { throw new Error("Email origin not configured"); });
+  const result = await f.service.register({ ...row, sendInvitation: false }, actor);
+  assert.equal(result.invitationDelivery, "not_sent");
+  assert.equal(f.records.auth.length, 1);
+  assert.equal(f.records.users.length, 1);
+  assert.equal(f.records.auth[0].passwordSetupRequired, true);
+  assert.equal(f.records.auth[0].invitation.delivery, "not_sent");
+  assert.equal(f.records.auth[0].invitation.lastAttemptAt, undefined);
+  assert.equal(f.records.magic_links.length, 0);
+  assert.equal(f.sent.length, 0);
+  await assert.rejects(f.service.register({ ...row, sendInvitation: false }, actor), error => error.status === 409);
+});
+
+test("add-only accounts support an immediate explicit invitation later", async () => {
+  const f = fixture();
+  const result = await f.service.register({ ...row, sendInvitation: false }, actor);
+  const invitation = await f.service.resend(result.authId);
+  assert.equal(invitation.invitationDelivery, "accepted");
+  assert.equal(f.sent.length, 1);
+  assert.equal(f.records.magic_links.length, 1);
+});
+
+test("registration rejects non-boolean invitation options", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.register({ ...row, sendInvitation: "false" }, actor), error => error.status === 400);
+  assert.equal(f.records.auth.length, 0);
+  assert.equal(f.sent.length, 0);
 });
 
 test("failed delivery keeps the account, removes the failed credential, and allows a later resend", async () => {

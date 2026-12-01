@@ -21,6 +21,7 @@ import { client } from "../../config/db.js";
 import { recordProfileActivity } from "../activity/member-activity.service.js";
 import ActivityModel from "../activity/activity.models.js";
 import { createUserDirectory } from "./user-directory.js";
+import { adminUserUpdates } from "./admin-user-updates.js";
 
 const listDirectory = createUserDirectory(client.db("SielAlumni"));
 
@@ -95,6 +96,7 @@ export const syncUsers = async (req, res) => {
       let profileData;
       try {
         profileData = mapSyncedUser(entry);
+        profileData.directorySource = 'synced';
       } catch (error) {
         summary.skipped.push({
           email: typeof entry?.email === "string" ? entry.email : null,
@@ -328,7 +330,6 @@ export const createUser = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email } = req.body;
 
     const user = await UserModel.findById(id);
     if (!user) {
@@ -338,8 +339,13 @@ export const updateUser = async (req, res) => {
       });
     }
 
-    const updateData = {};
-    if (name) updateData.name = name;
+    let updateData;
+    try {
+      updateData = adminUserUpdates(req.body, user);
+    } catch (error) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    const { email } = updateData;
 
     // Email change syncs BOTH records (login identity + directory).
     let emailChanged = false;

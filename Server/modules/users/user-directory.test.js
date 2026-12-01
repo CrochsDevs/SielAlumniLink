@@ -3,6 +3,30 @@ import assert from "node:assert/strict";
 import { ObjectId } from "mongodb";
 import { createUserDirectory } from "./user-directory.js";
 
+test('admin source filters include legacy local registrations and distinguish synced users', async () => {
+  const tables = {
+    users: [
+      { authId: 'manual', name: 'Imported' },
+      { authId: 'sync', name: 'Synced' },
+      { authId: 'legacy', sourceId: '123', name: 'Legacy sync' },
+      { authId: 'updated', directorySource: 'synced', name: 'Later synced' },
+      { authId: 'unknown', name: 'Unknown' },
+    ],
+    auth: [
+      { _id: 'manual', registrationSource: 'manual' },
+      { _id: 'sync', sourceIsActive: true },
+      { _id: 'legacy' },
+      { _id: 'updated', registrationSource: 'manual' },
+      { _id: 'unknown' },
+    ],
+  };
+  const directory = createUserDirectory({ collection: name => ({ find: () => ({ toArray: async () => tables[name] || [] }) }) });
+  const admin = await directory({ role: 'admin' });
+  assert.deepEqual(admin.map(user => user.userSource), ['imported', 'synced', 'synced', 'synced', 'imported']);
+  const members = await directory({ role: 'student' });
+  assert.ok(members.every(user => !Object.hasOwn(user, 'userSource') && !Object.hasOwn(user, 'sourceId') && !Object.hasOwn(user, 'directorySource')));
+});
+
 test("directory uses two reads for any number of profiles and preserves roles, disabled status and privacy", async () => {
   const accounts = Array.from({ length: 100 }, (_, index) => ({
     _id: new ObjectId(),
@@ -86,6 +110,17 @@ test("an empty directory does not fetch accounts", async () => {
   assert.deepEqual(await directory({ role: "admin" }), []);
 });
 
+test('admin directory derives academic year from user batch and falls back to saved tracer batch', async () => {
+  const accounts = [{ _id: 'a', role: 'alumni' }, { _id: 'b', role: 'alumni' }];
+  const tables = { users: [{ authId: 'a', batch: '2024' }, { authId: 'b' }], auth: accounts,
+    tracer_responses: [{ authId: 'b', batch: '2023' }] };
+  const directory = createUserDirectory({ collection: name => ({ find: () => ({ toArray: async () => tables[name] || [] }) }) });
+  const result = await directory({ role: 'admin' });
+  assert.equal(result[0].graduationAcademicYear, '2023-2024');
+  assert.equal(result[1].graduationAcademicYear, '2022-2023');
+  assert.equal(result[1].graduationYearSource, 'batch');
+});
+
 test("personal registration fields are visible only to the owner and administrators", async () => {
   const profile = {
     _id: "profile",
@@ -95,6 +130,8 @@ test("personal registration fields are visible only to the owner and administrat
     externalId: "18446744073709551615",
     address: "Manila",
     birthday: "2000-02-29",
+    alumniId: "AL-002",
+    sex: "Female",
   };
   const directory = createUserDirectory({
     collection(name) {
@@ -114,7 +151,7 @@ test("personal registration fields are visible only to the owner and administrat
     { _id: "other", role: "alumni" },
   ]) {
     const [result] = await directory(viewer);
-    for (const key of ["externalId", "address", "birthday"]) {
+    for (const key of ["externalId", "address", "birthday", "alumniId", "sex"]) {
       assert.equal(
         result[key],
         viewer._id === "other" ? undefined : profile[key],

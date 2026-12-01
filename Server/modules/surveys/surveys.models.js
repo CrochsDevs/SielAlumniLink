@@ -1,4 +1,6 @@
+import { academicYear } from '../../../Shared/academic-year.js';
 import { client } from '../../config/db.js';
+import { normalizeSurveyQuestions } from './survey-questions.js';
 
 const db = client.db('SielAlumni');
 const surveysCollection = db.collection('surveys');
@@ -24,16 +26,11 @@ export const SurveyModel = {
 
   async create(data) {
     const now = new Date();
-    const questions = Array.isArray(data.questions)
-      ? data.questions.filter((q) => q && q.text && String(q.text).trim()).map((q) => ({
-          text: String(q.text).trim(),
-          type: q.type === 'choice' ? 'choice' : 'text',
-          options: Array.isArray(q.options) ? q.options.filter(Boolean) : [],
-        }))
-      : [];
+    const questions = normalizeSurveyQuestions(data.questions);
     const doc = {
       title: data.title,
       description: data.description || '',
+      campaignAcademicYear: academicYear(data.campaignAcademicYear),
       questions,
       isActive: data.isActive !== false,
       createdBy: data.createdBy ? String(data.createdBy) : null,
@@ -51,14 +48,9 @@ export const SurveyModel = {
       ['title', 'description', 'isActive'].forEach((key) => {
         if (data[key] !== undefined) update[key] = data[key];
       });
+      if (data.campaignAcademicYear !== undefined) update.campaignAcademicYear = academicYear(data.campaignAcademicYear);
       if (data.questions !== undefined) {
-        update.questions = Array.isArray(data.questions)
-          ? data.questions.filter((q) => q && q.text && String(q.text).trim()).map((q) => ({
-              text: String(q.text).trim(),
-              type: q.type === 'choice' ? 'choice' : 'text',
-              options: Array.isArray(q.options) ? q.options.filter(Boolean) : [],
-            }))
-          : [];
+        update.questions = normalizeSurveyQuestions(data.questions);
       }
       const result = await surveysCollection.updateOne(
         { _id: objectId },

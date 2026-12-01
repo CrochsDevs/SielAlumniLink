@@ -2,8 +2,14 @@ import express from 'express';
 import { listSurveys, getSurvey, createSurvey, updateSurvey, deleteSurvey, submitAnswers, getMyAnswers, getSurveyResults } from './surveys.controllers.js';
 import { protect, authorize } from '../../middlewares/auth.middleware.js';
 import Roles from '../../constant/roles.js';
+import { addSurveyAudience, getSurveyParticipation } from './survey-participation.controllers.js';
+import { createAuthLimiter } from '../auth/auth-limits.js';
+import { listSurveyInvitations, sendSurveyInvitation, openPublicSurvey, submitPublicSurvey } from './survey-invitations.controllers.js';
 
 const router = express.Router();
+
+router.post('/public/open', createAuthLimiter('surveyPublic'), openPublicSurvey);
+router.post('/public/answers', createAuthLimiter('surveyPublic'), submitPublicSurvey);
 
 router.use(protect);
 
@@ -14,6 +20,10 @@ router.get('/:id', getSurvey);
 router.post('/:id/answers', submitAnswers);
 
 // Management: admin only.
+router.post('/:id/audience', authorize(Roles.ADMIN), addSurveyAudience);
+router.get('/:id/participation', authorize(Roles.ADMIN), getSurveyParticipation);
+router.get('/:id/invitations', authorize(Roles.ADMIN), listSurveyInvitations);
+router.post('/:id/invitations', authorize(Roles.ADMIN), createAuthLimiter('surveyInvite'), sendSurveyInvitation);
 router.post('/', authorize(Roles.ADMIN), createSurvey);
 router.put('/:id', authorize(Roles.ADMIN), updateSurvey);
 router.delete('/:id', authorize(Roles.ADMIN), deleteSurvey);

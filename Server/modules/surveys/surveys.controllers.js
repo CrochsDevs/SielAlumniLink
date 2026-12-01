@@ -1,5 +1,7 @@
+import { academicYear } from '../../../Shared/academic-year.js';
 import SurveyModel from './surveys.models.js';
 import SurveyResponseModel from './survey-responses.models.js';
+import { normalizeSurveyAnswers } from './survey-questions.js';
 
 // Any logged-in user sees active surveys.
 export const listSurveys = async (req, res) => {
@@ -43,6 +45,7 @@ export const createSurvey = async (req, res) => {
     if (!req.body.title) {
       return res.status(400).json({ success: false, message: 'Please provide a survey title' });
     }
+    try { academicYear(req.body.campaignAcademicYear); } catch (error) { return res.status(400).json({ success: false, message: error.message }); }
     const survey = await SurveyModel.create({ ...req.body, createdBy: req.user._id });
     res.status(201).json({
       success: true,
@@ -60,6 +63,7 @@ export const createSurvey = async (req, res) => {
 // Admin-only.
 export const updateSurvey = async (req, res) => {
   try {
+    try { academicYear(req.body.campaignAcademicYear); } catch (error) { return res.status(400).json({ success: false, message: error.message }); }
     const survey = await SurveyModel.updateById(req.params.id, req.body);
     if (!survey) {
       return res.status(404).json({
@@ -119,19 +123,13 @@ export const submitAnswers = async (req, res) => {
       });
     }
 
-    const { answers } = req.body;
-    if (!Array.isArray(answers) || answers.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide answers'
-      });
-    }
+    const answers = normalizeSurveyAnswers(survey.questions, req.body.answers);
 
     const saved = await SurveyResponseModel.submit({
       surveyId: req.params.id,
       authId: req.user._id,
       email: req.user.email,
-      answers: answers.map((a) => String(a ?? '')).slice(0, 100),
+      answers,
     });
 
     res.status(200).json({
@@ -140,7 +138,7 @@ export const submitAnswers = async (req, res) => {
       message: 'Response submitted successfully'
     });
   } catch (error) {
-    res.status(500).json({
+    res.status(error.status || 500).json({
       success: false,
       message: error.message
     });

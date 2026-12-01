@@ -1,3 +1,4 @@
+import { academicYear, academicYearFromBatch } from '../../../Shared/academic-year.js';
 // CAIS/Laravel user rows are adapted at the import boundary. Credentials and
 // local account state are never copied from a source system.
 // Field contract:
@@ -67,6 +68,13 @@ export function mapSyncedUser(entry, source) {
     academicStatus: academicStatus || (source === 'alumni' ? 'Graduated' : ''),
     contactNumber: text(entry, ['contactNumber', 'contact_number', 'contactnumber', 'contact_no', 'mobile', 'phone', 'cp_number'], 60),
   };
+  if (own(entry, 'graduationAcademicYear') || own(entry, 'graduation_academic_year'))
+    result.graduationAcademicYear = academicYear(entry.graduationAcademicYear ?? entry.graduation_academic_year);
+  if (own(entry, 'batch')) {
+    const batchYear = academicYearFromBatch(entry.batch);
+    if (entry.batch != null && entry.batch !== '' && !batchYear) throw new TypeError('Invalid graduation batch year');
+    result.batch = entry.batch == null ? '' : String(entry.batch).trim();
+  }
   // Keep birthdays as calendar dates, without timezone conversion.
   const birthdayAliases = ['birthday', 'birth_date', 'date_of_birth', 'dateOfBirth'];
   if (birthdayAliases.some(alias => own(entry, alias))) {
@@ -91,6 +99,8 @@ export function mapSyncedUser(entry, source) {
   ]) if (value || aliases.some(alias => own(entry, alias))) result[key] = value || null;
 
   for (const [key, aliases, limit] of [
+    ['alumniId', ['alumniId', 'alumni_id', 'alumni_number', 'alumni_id_number'], 100],
+    ['sex', ['sex', 'gender'], 50],
     ['sourceId', ['sourceId', 'id'], 20],
     ['externalId', ['externalId', 'external_id'], 20],
     ['sourceStatus', ['sourceStatus', 'source_status', 'status'], 255],
