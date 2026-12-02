@@ -1,14 +1,16 @@
 import { newPasswordError } from '../utils/password-policy';
 import React, { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { Eye, EyeOff } from 'lucide-react';
+import { evaluationIdFromSearch, evaluationPath } from "../utils/evaluationLink";
 import './setup-password.css';
 
 import GraduationCapLoader from "../components/ui/GraduationCapLoader";
 
 const SetupPassword = () => {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { user, setupPassword, loading: authLoading } = useAuth();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -16,17 +18,19 @@ const SetupPassword = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const evaluationId = evaluationIdFromSearch(search);
+  const destination = evaluationId && user?.role !== "admin" ? evaluationPath(evaluationId) : "/";
 
   if (authLoading || loading) {
     return <GraduationCapLoader label="Setting up your account" />;
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={evaluationId ? `/login?evaluation=${encodeURIComponent(evaluationId)}` : "/login"} replace />;
   }
 
   if (user.passwordSetupRequired !== true) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={destination} replace />;
   }
 
   const handleSubmit = async (event) => {
@@ -49,7 +53,7 @@ const SetupPassword = () => {
     setLoading(false);
 
     if (result.success) {
-      navigate("/");
+      navigate(destination, { replace: true });
       return;
     }
 

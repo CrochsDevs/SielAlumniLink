@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { evaluationIdFromSearch, evaluationPath } from "../utils/evaluationLink";
 
 import GraduationCapLoader from "../components/ui/GraduationCapLoader";
 
@@ -8,6 +9,7 @@ const MagicLinkVerification = () => {
   const navigate = useNavigate();
   const { verifyMagicLink } = useAuth();
   const [token] = useState(() => new URLSearchParams(window.location.search).get("token"));
+  const [evaluationId] = useState(() => evaluationIdFromSearch(window.location.search));
   const hasVerified = useRef(false);
   const [status, setStatus] = useState(token ? "checking" : "error");
   const [message, setMessage] = useState(
@@ -28,7 +30,9 @@ const MagicLinkVerification = () => {
     verifyMagicLink(token).then((result) => {
       if (result.success) {
         setStatus("success");
-        navigate(result.user?.passwordSetupRequired ? "/setup-password" : "/", {
+        const destination = evaluationId && result.user?.role !== "admin" ? evaluationPath(evaluationId) : "/";
+        const setupPath = evaluationId ? `/setup-password?evaluation=${encodeURIComponent(evaluationId)}` : "/setup-password";
+        navigate(result.user?.passwordSetupRequired ? setupPath : destination, {
           replace: true,
         });
       } else {
@@ -36,7 +40,7 @@ const MagicLinkVerification = () => {
         setMessage(result.error || "Invalid or expired login link.");
       }
     });
-  }, [token, navigate, verifyMagicLink]);
+  }, [token, evaluationId, navigate, verifyMagicLink]);
 
   if (status === "checking" || status === "success") {
     return <GraduationCapLoader label="Verifying your login link" />;

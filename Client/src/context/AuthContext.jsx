@@ -180,10 +180,10 @@ export const AuthProvider = ({ children }) => {
     }
   }, [acceptSession]);
 
-  const requestMagicLink = useCallback(async (email) => {
+  const requestMagicLink = useCallback(async (email, evaluationId) => {
     try {
       setError(null);
-      const response = await api.post("/auth/magic-link/send", { email: email.trim() });
+      const response = await api.post("/auth/magic-link/send", { email: email.trim(), evaluationId: evaluationId || undefined });
       if (response.data.success) {
         return { success: true, message: response.data.message, retryAfter: 60 };
       }

@@ -98,6 +98,11 @@ export default function ActivityAccess({ event, onRegistered, compact = false })
           {error}
         </p>
       )}
+      {registered && event.hasEnded && !event.registration.certificateId && (
+        <Link to="/student/certificate" className="block text-xs font-semibold text-brand hover:underline">
+          {event.registration.evaluationSubmittedAt ? "View certificate status" : "Check activity evaluation"}
+        </Link>
+      )}
       {!compact && registered &&
         event.deliveryMode === "online" &&
         meetingAccess?.state === "upcoming" && (
@@ -112,14 +117,16 @@ export default function ActivityAccess({ event, onRegistered, compact = false })
         )}
       {registered ? (
         event.deliveryMode === "online" ? (
-          meetingAccess?.state === "open" ? (
-            <Link
-              to={`/meetings/${event._id}`}
+          meetingAccess?.state === "open" && event.googleMeetUrl ? (
+            <a
+              href={event.googleMeetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 text-xs font-semibold text-white"
             >
               <Video size={15} />
-              View meeting
-            </Link>
+              Join Google Meet
+            </a>
           ) : (
             <button
               type="button"

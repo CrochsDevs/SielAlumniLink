@@ -22,6 +22,7 @@ const menuGroups = [
   { label: "Community", items: [
     { to: "/alumni/success", label: "Success Stories", icon: Trophy, aliases: ["/stories"] },
     { to: "/alumni/events", label: "Events", icon: CalendarDays },
+    { to: "/student/certificate", label: "Certificates", icon: Trophy },
     { to: "/activities", label: "Activities", icon: LayoutGrid },
     { to: "/alumni/surveys", label: "Tracer Study", icon: FileText },
     { to: "/alumni/requests", label: "Requests", icon: UserPlus },

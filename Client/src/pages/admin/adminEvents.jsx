@@ -12,7 +12,8 @@ import {
   AdminTabs,
   AdminButton,
 } from "../../components/admin/AdminUI";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import useVisiblePolling from "../../hooks/useVisiblePolling";
 import Swal from "sweetalert2";
 import { gooeyToast as toast } from "goey-toast";
 import { Link, useSearchParams } from "react-router-dom";
@@ -553,7 +554,9 @@ export default function AdminEvents() {
   const [saving, setSaving] = useState(false);
   const [viewMode, setViewMode] = useState("month");
   const [currentDate, setCurrentDate] = useState(() => startOfDay(new Date()));
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEventId, setSelectedEventId] = useState(null);
+  const selectedEvent = events.find((event) => event._id === selectedEventId);
+  const setSelectedEvent = (event) => setSelectedEventId(event?._id || null);
   const [now, setNow] = useState(() => new Date());
   const [filters, setFilters] = useState({
     published: true,
@@ -561,24 +564,73 @@ export default function AdminEvents() {
     upcomingOnly: false,
   });
   const [filtersOpen, setFiltersOpen] = useState(true);
+  const [google, setGoogle] = useState(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const handledOAuth = useRef(false);
 
-  const fetchEvents = useCallback(async () => {
-    setLoading(true);
+  const fetchEvents = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       const res = await api.get("/events", { params: { all: "true" } });
       setEvents(res.data.data || []);
     } catch (err) {
-      toast.error("Error", {
+      if (!quiet) toast.error("Error", {
         description: err.response?.data?.message || "Failed to load events",
       });
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     Promise.resolve().then(fetchEvents);
   }, [fetchEvents]);
+
+  const loadGoogleStatus = useCallback(async () => {
+    const response = await api.get("/events/google-calendar");
+    setGoogle(response.data.data);
+  }, []);
+
+  useEffect(() => {
+    loadGoogleStatus().catch(() => {});
+  }, [loadGoogleStatus]);
+
+  useVisiblePolling(() => Promise.all([fetchEvents(true), loadGoogleStatus()]), 10000, !!google?.connected);
+
+  useEffect(() => {
+    const state = searchParams.get("state");
+    const code = searchParams.get("code");
+    const error = searchParams.get("error");
+    if (!state || (!code && !error) || handledOAuth.current) return;
+    handledOAuth.current = true;
+    const next = new URLSearchParams(searchParams);
+    for (const key of ["state", "code", "error", "error_description", "scope", "authuser", "prompt", "hd"]) next.delete(key);
+    setSearchParams(next, { replace: true });
+    if (error) {
+      toast.error("Google Calendar connection was not completed");
+      return;
+    }
+    api.post("/events/google-calendar/complete", { code, state }).then((response) => {
+      setGoogle(response.data.data);
+      void fetchEvents(true);
+      toast.success("Google Calendar connected");
+    }).catch((err) => {
+      toast.error("Unable to connect Google Calendar", {
+        description: err.response?.data?.message,
+      });
+    });
+  }, [fetchEvents, searchParams, setSearchParams]);
+
+  const connectGoogle = async () => {
+    setGoogleBusy(true);
+    try {
+      const response = await api.post("/events/google-calendar/connect");
+      window.location.assign(response.data.data.url);
+    } catch (err) {
+      toast.error("Unable to connect Google Calendar", { description: err.response?.data?.message });
+      setGoogleBusy(false);
+    }
+  };
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60000);
@@ -589,7 +641,7 @@ export default function AdminEvents() {
     const onKey = (e) => {
       if (e.key !== "Escape") return;
       setModalOpen(false);
-      setSelectedEvent(null);
+      setSelectedEventId(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1302,7 +1354,17 @@ export default function AdminEvents() {
               description="Manage community events, schedules, and reminders."
             >
               <AdminButton to="/activities"><LayoutGrid size={15} />Browse activities</AdminButton>
+              {google?.configured && !google.connected && (
+                <AdminButton onClick={connectGoogle} disabled={googleBusy}>
+                  <Calendar size={15} />Connect Google Calendar
+                </AdminButton>
+              )}
             </PageHeader>
+            {google && (
+              <p className="text-xs text-zinc-500" role="status">
+                {google.connected ? "Google Calendar connected" : google.configured ? "Connect Google Calendar to sync published events and create Meet links." : "Google Calendar setup is required to sync events and create Meet links."}
+              </p>
+            )}
             <AdminStatGrid columns={3}>
               {[
                 {
@@ -1429,13 +1491,18 @@ export default function AdminEvents() {
                 Registration &amp; attendance
               </Link>
               <div className="mt-3 flex gap-2">
-                {selectedEvent.deliveryMode === "online" && (
-                  <Link
-                    to={`/meetings/${selectedEvent._id}`}
+                {selectedEvent.isActive && selectedEvent.calendarSyncPending && (
+                  <span className="self-center text-xs text-zinc-500">Google Calendar sync pending</span>
+                )}
+                {selectedEvent.googleMeetUrl && (
+                  <a
+                    href={selectedEvent.googleMeetUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="flex-1 rounded-full border border-brand px-3 py-2.5 text-center text-[13px] font-bold text-brand"
                   >
-                    Meeting &amp; attendance
-                  </Link>
+                    Open Google Meet
+                  </a>
                 )}
                 <button
                   type="button"
@@ -1524,15 +1591,14 @@ export default function AdminEvents() {
                     className={inputClass}
                   >
                     <option value="onsite">On site</option>
-                    <option value="online">Online · SielAlumni Meeting</option>
+                    <option value="online">Online · Google Meet</option>
                   </select>
                 </div>
               </div>
               {form.deliveryMode === "online" && (
                 <p className="rounded-lg bg-emerald-50 p-3 text-xs leading-6 text-brand dark:bg-zinc-800 dark:text-brand">
-                  An in-app meeting room will be available for this activity.
-                  Students register before joining. The room supports up to 100
-                  people, including the host.
+                  Publishing creates a Meet link through the connected Google Calendar.
+                  Registered participants can join from this activity.
                 </p>
               )}
               <div>

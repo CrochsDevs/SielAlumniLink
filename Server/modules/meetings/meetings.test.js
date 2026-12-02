@@ -102,6 +102,8 @@ test('server elapsed time accumulates across visits, confirmed certificates pres
   await service.end(host, id);
   // Later calendar edits must not change the actual participation certificate.
   seed('events', { ...event, title: 'Changed title', activityType: 'seminar' });
+  const [registration] = await service.roster(host, id);
+  seed('event_registrations', { ...registration, evaluationSubmittedAt: new Date() });
   const certificates = await Promise.all(Array.from({ length: 5 }, () => service.certify(host, id, student._id)));
   assert.equal(new Set(certificates.map(doc => doc._id)).size, 1); assert.equal(bucket('digital_certificates').size, 1);
   assert.equal(certificates[0].title, event.title); assert.equal(certificates[0].activityType, 'training');

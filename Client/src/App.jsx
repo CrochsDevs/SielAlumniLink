@@ -87,7 +87,6 @@ const StudentCertificates = lazy(
   () => import("./pages/student/studentCertificate"),
 );
 const StudentEvents = lazy(() => import("./pages/student/studentEvents"));
-const MeetingRoom = lazy(() => import("./pages/meetings/MeetingRoom"));
 const StudentRequests = lazy(() => import("./pages/student/studentRequests"));
 const StudentMessage = lazy(() => import("./pages/student/studentMessage"));
 const StudentAccounts = lazy(() => import("./pages/student/studentAccounts"));
@@ -98,6 +97,7 @@ const ForgetPassword = lazy(() => import("./auth/forget-password"));
 const MagicLinkVerification = lazy(() => import("./auth/magic-link-verify"));
 const SetupPassword = lazy(() => import("./auth/setup-password"));
 import { Roles } from "./utils/roles";
+import { evaluationIdFromSearch } from "./utils/evaluationLink";
 import { scrollToTop } from "./lib/scroll";
 import { isLightThemePage, setWorkspaceThemeEnabled } from "./lib/theme";
 
@@ -105,19 +105,23 @@ const ProtectedRoute = ({
   children,
   allowedRoles,
   allowPasswordSetup = false,
+  preserveEvaluation = false,
 }) => {
   const { isAuthenticated, loading, user } = useAuth();
+  const { search } = useLocation();
+  const evaluationId = preserveEvaluation ? evaluationIdFromSearch(search) : null;
+  const evaluationQuery = evaluationId ? `?evaluation=${encodeURIComponent(evaluationId)}` : "";
 
   if (loading) {
     return <GraduationCapLoader label="Checking your session" />;
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={`/login${evaluationQuery}`} replace />;
   }
 
   if (user?.passwordSetupRequired && !allowPasswordSetup) {
-    return <Navigate to="/setup-password" replace />;
+    return <Navigate to={`/setup-password${evaluationQuery}`} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
@@ -382,7 +386,7 @@ function AppRoutes() {
           <ProtectedRoute
             allowedRoles={[Roles.ADMIN, Roles.STUDENT, Roles.ALUMNI]}
           >
-            <MeetingRoom />
+            <Navigate to="/activities" replace />
           </ProtectedRoute>
         }
       />
@@ -687,6 +691,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute
             allowedRoles={[Roles.STUDENT, Roles.ALUMNI, Roles.ADMIN]}
+            preserveEvaluation
           >
             <StudentCertificates />
           </ProtectedRoute>

@@ -1,4 +1,5 @@
 import { client } from '../../config/db.js';
+import { randomUUID } from 'node:crypto';
 
 const db = client.db('SielAlumni');
 const eventsCollection = db.collection('events');
@@ -10,13 +11,13 @@ const toObjectId = async (id) => {
 
 export const EventModel = {
   async findAll({ activeOnly = false } = {}) {
-    const filter = activeOnly ? { isActive: true } : {};
+    const filter = activeOnly ? { isActive: true } : { calendarDeleted: { $ne: true } };
     return await eventsCollection.find(filter).sort({ createdAt: -1, _id: -1 }).toArray();
   },
 
   async findById(id) {
     try {
-      return await eventsCollection.findOne({ _id: await toObjectId(id) });
+      return await eventsCollection.findOne({ _id: await toObjectId(id), calendarDeleted: { $ne: true } });
     } catch {
       return null;
     }
@@ -41,6 +42,7 @@ export const EventModel = {
       createdBy: data.createdBy ? String(data.createdBy) : null,
       createdAt: now,
       updatedAt: now,
+      ...(data.isActive !== false && { calendarRevision: randomUUID(), calendarSyncAt: now }),
     };
     const result = await eventsCollection.insertOne(doc);
     return { ...doc, _id: result.insertedId };
@@ -59,8 +61,8 @@ export const EventModel = {
         if (data[key] !== undefined) update[key] = data[key] ? new Date(data[key]) : null;
       }
       const result = await eventsCollection.updateOne(
-        { _id: objectId },
-        { $set: { ...update, updatedAt: new Date() } }
+        { _id: objectId, calendarDeleted: { $ne: true } },
+        { $set: { ...update, updatedAt: new Date(), calendarRevision: randomUUID(), calendarSyncAt: new Date() } }
       );
       if (!result.matchedCount) return null;
       return await eventsCollection.findOne({ _id: objectId });
@@ -71,8 +73,14 @@ export const EventModel = {
 
   async deleteById(id) {
     try {
-      const result = await eventsCollection.deleteOne({ _id: await toObjectId(id) });
-      return result.deletedCount > 0;
+      const objectId = await toObjectId(id);
+      const removed = await eventsCollection.deleteOne({ _id: objectId, calendarDeleted: { $ne: true }, calendarLock: { $exists: false }, calendarEventId: { $exists: false } });
+      if (removed.deletedCount) return true;
+      const result = await eventsCollection.updateOne(
+        { _id: objectId, calendarDeleted: { $ne: true } },
+        { $set: { isActive: false, calendarDeleted: true, calendarRevision: randomUUID(), calendarSyncAt: new Date() } }
+      );
+      return result.matchedCount > 0;
     } catch {
       return false;
     }

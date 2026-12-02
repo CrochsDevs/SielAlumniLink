@@ -3,7 +3,6 @@ import NotificationModel from '../notifications/notifications.models.js';
 import { validateEvent, validateRegistrationWindow } from './events.policy.js';
 import { createActivityService } from './events.registration.js';
 import { client } from '../../config/db.js';
-import { endMeetingRoom } from '../meetings/meetings.socket.js';
 const activities = createActivityService(client.db('SielAlumni'));
 
 // Any logged-in user sees active events.
@@ -79,8 +78,6 @@ export const updateEvent = async (req, res) => {
     if (!existing) return res.status(404).json({ success: false, message: 'Event not found' });
     const update = validateEvent(req.body, true);
     validateRegistrationWindow({ ...existing, ...update });
-    const meeting = await client.db('SielAlumni').collection('event_meetings').findOne({ _id: String(req.params.id), state: 'active' });
-    if (meeting && ['title', 'activityType', 'deliveryMode', 'startAt', 'endAt'].some(key => update[key] !== undefined && (key.endsWith('At') ? new Date(update[key]).getTime() !== new Date(existing[key]).getTime() : update[key] !== existing[key]))) return res.status(409).json({ success: false, message: 'End the active meeting before changing its activity details' });
     if ((update.deliveryMode || existing.deliveryMode) === 'online' && !(update.endAt === undefined ? existing.endAt : update.endAt)) return res.status(400).json({ success: false, message: 'Online activities require an end time' });
     if (new Date(update.endAt === undefined ? existing.endAt : update.endAt).getTime() > 0 && new Date(update.endAt === undefined ? existing.endAt : update.endAt) <= new Date(update.startAt || existing.startAt)) return res.status(400).json({ success: false, message: 'The end time must be after the start time' });
     const event = await EventModel.updateById(req.params.id, update);
@@ -106,7 +103,6 @@ export const updateEvent = async (req, res) => {
 // Admin-only.
 export const deleteEvent = async (req, res) => {
   try {
-    await endMeetingRoom(req.params.id, req.user);
     const deleted = await EventModel.deleteById(req.params.id);
     if (!deleted) {
       return res.status(404).json({

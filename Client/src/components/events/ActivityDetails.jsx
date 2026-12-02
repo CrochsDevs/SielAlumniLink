@@ -42,7 +42,7 @@ export default function ActivityDetails({ event, onClose, onRegistered }) {
           </div>
           <div className="activity-details-fact">
             <dt>{online ? <Video size={15} /> : <MapPin size={15} />}{online ? "Meeting access" : "Venue"}</dt>
-            <dd>{online ? "Join through the app when meeting access opens." : event.location || "Register to view venue details."}</dd>
+            <dd>{online ? "Registered participants can join Google Meet when meeting access opens." : event.location || "Register to view venue details."}</dd>
           </div>
         </dl>
 
@@ -56,7 +56,7 @@ export default function ActivityDetails({ event, onClose, onRegistered }) {
         {user?.role === "admin" ? <div className="flex flex-wrap gap-3">
           <Link to={`/admin/events?edit=${encodeURIComponent(event._id)}`} className="events-button activity-admin-action activity-admin-edit"><Pencil size={15} />Edit activity</Link>
           <Link to={`/admin/events/${event._id}/attendance`} className="events-button activity-admin-action activity-admin-attendance"><ClipboardCheck size={15} />Manage attendance</Link>
-          {online && <Link to={`/meetings/${event._id}`} className="events-button activity-admin-action activity-admin-meeting"><Video size={15} />Open meeting</Link>}
+          {online && event.googleMeetUrl && <a href={event.googleMeetUrl} target="_blank" rel="noopener noreferrer" className="events-button activity-admin-action activity-admin-meeting"><Video size={15} />Open Google Meet</a>}
         </div> : <ActivityAccess event={event} onRegistered={onRegistered} />}
       </div>
     </FeedDialog>

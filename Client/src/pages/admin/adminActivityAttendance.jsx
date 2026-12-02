@@ -1,6 +1,6 @@
 import ContentSkeleton from "../../components/ui/Skeleton";
 import AdminStatCard from "../../components/admin/AdminStatCard";
-import { AdminStatGrid, AdminButton } from "../../components/admin/AdminUI";
+import { AdminStatGrid } from "../../components/admin/AdminUI";
 import PageHeader from "../../components/ui/PageHeader";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -71,9 +71,10 @@ export default function AdminActivityAttendance() {
     }
   };
   const online = event?.deliveryMode === "online";
-  const attended = people.filter((person) =>
-    online ? person.attendedSeconds > 0 : person.onsiteCheckedInAt,
-  ).length;
+  const hasAttendance = (person) => online
+    ? !!person.onlineConfirmedAt || person.attendedSeconds > 0
+    : !!person.onsiteCheckedInAt;
+  const attended = people.filter(hasAttendance).length;
   return (
     <div className="min-h-screen bg-zinc-100 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <AdminSidebar
@@ -96,14 +97,12 @@ export default function AdminActivityAttendance() {
             Back to calendar
           </Link>
           <PageHeader title={event?.title || "Registration & attendance"} description={event ? `${online ? "Online" : "On site"} - ${time(event.startAt)}` : "Registered participants and verified attendance"}>
-            {online && (
-              <AdminButton
-                to={`/meetings/${eventId}`}
-
-              >
+            <Link to={`/admin/certificates?view=evaluations&event=${encodeURIComponent(eventId)}`} className="admin-button admin-button-secondary">Evaluation form</Link>
+            {online && event.googleMeetUrl && (
+              <a href={event.googleMeetUrl} target="_blank" rel="noopener noreferrer" className="admin-button admin-button-primary">
                 <Video size={15} />
-                Open meeting
-              </AdminButton>
+                Open Google Meet
+              </a>
             )}
           </PageHeader>
           {error && (
@@ -122,7 +121,7 @@ export default function AdminActivityAttendance() {
                 <AdminStatGrid columns={3}>
                   {[
                     { label: "Registered", value: people.length, icon: Users, detail: "Registered participants" },
-                    { label: online ? "Recorded attendance" : "Checked in", value: attended, icon: BadgeCheck, detail: online ? "Participants with recorded meeting time" : "Participants checked in at the venue" },
+                    { label: online ? "Recorded attendance" : "Checked in", value: attended, icon: BadgeCheck, detail: online ? "Participants with verified attendance" : "Participants checked in at the venue" },
                     { label: "Certificates issued", value: people.filter(person => person.certificateId).length, icon: BadgeCheck, detail: "Participants with certificates" },
                   ].map((item, index) => <AdminStatCard key={item.label} {...item} featured={index === 0} />)}
                 </AdminStatGrid>
@@ -141,8 +140,8 @@ export default function AdminActivityAttendance() {
                   </p>
                   <p className="mt-1">
                     {online
-                      ? "Meeting attendance is recorded automatically. Confirm participation after the host ends the session."
-                      : "Check in registered participants at the venue. Confirm completed participation after the activity ends to issue their certificates."}
+                      ? "Verify who joined Google Meet and mark them present."
+                      : "Check in registered participants at the venue."} Certificates can be issued after the activity ends and the participant submits the evaluation.
                   </p>
                 </section>
                 <section className="space-y-3">
@@ -167,12 +166,15 @@ export default function AdminActivityAttendance() {
                         <p className="mt-1 break-words text-xs text-zinc-500">
                           {person.email}
                         </p>
+                        {!person.certificateId && <p className="mt-1 text-[11px] text-zinc-500">{person.evaluationSubmittedAt ? "Evaluation submitted" : "Awaiting evaluation"}</p>}
                         <p className="mt-2 text-[11px] text-zinc-500">
                           Registered {time(person.registeredAt)}
                         </p>
                         <p className="mt-1 text-[11px] font-medium text-brand dark:text-brand">
                           {online
-                            ? person.attendedSeconds > 0
+                            ? person.onlineConfirmedAt
+                              ? `Attendance confirmed ${time(person.onlineConfirmedAt)}`
+                              : person.attendedSeconds > 0
                               ? `${Math.floor(person.attendedSeconds / 60)}m ${person.attendedSeconds % 60}s recorded`
                               : "No recorded meeting attendance"
                             : person.onsiteCheckedInAt
@@ -187,7 +189,7 @@ export default function AdminActivityAttendance() {
                         </span>
                       ) : (
                         <div className="flex flex-wrap gap-2">
-                          {!online && !person.onsiteCheckedInAt && (
+                          {!hasAttendance(person) && (
                             <button
                               type="button"
                               disabled={!!busy || !event.hasStarted}
@@ -196,17 +198,14 @@ export default function AdminActivityAttendance() {
                             >
                               {busy === person.authId
                                 ? "Saving..."
-                                : "Check in"}
+                                : online ? "Mark present" : "Check in"}
                             </button>
                           )}
                           <button
                             type="button"
                             disabled={
                               !!busy ||
-                              (online
-                                ? !person.attendedSeconds ||
-                                  event.meetingState !== "ended"
-                                : !person.onsiteCheckedInAt || !event.hasEnded)
+                              !hasAttendance(person) || !event.hasEnded || !person.evaluationSubmittedAt
                             }
                             onClick={() => submit(person, "certificate")}
                             className="min-h-10 rounded-lg bg-brand px-4 text-xs font-semibold text-white disabled:opacity-40"

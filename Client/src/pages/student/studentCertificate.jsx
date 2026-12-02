@@ -1,13 +1,15 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { BadgeCheck, Search, ArrowUpRight, Award, CalendarDays, Building2, Eye, GraduationCap, Presentation, Ticket, Check } from "lucide-react";
 import useDevelopment from "../../hooks/useDevelopment";
 import { useAuth } from "../../context/useAuth";
 import DevelopmentShell, { DevelopmentStatus } from "../../components/student/DevelopmentShell";
 import CertificatePreview from "../../components/student/CertificatePreview";
+import CertificateEvaluations from "../../components/student/CertificateEvaluations";
 import StatCard from "../../components/ui/stat-card";
 import DataPagination from "../../components/ui/data-pagination";
 import PageTitle from "../../components/ui/PageTitle";
+import { evaluationIdFromSearch } from "../../utils/evaluationLink";
 import "./studentCertificate.css";
 
 const ACTIVITIES = [["event", "Events", Ticket], ["training", "Training", GraduationCap], ["seminar", "Seminars", Presentation]];
@@ -18,6 +20,22 @@ const date = (value) => new Date(value).toLocaleDateString("en-PH", {
 
 export default function StudentCertificates() {
   const { user } = useAuth();
+  const { search } = useLocation();
+  const evaluationId = evaluationIdFromSearch(search);
+  if (evaluationId) {
+    return <DevelopmentShell title="Activity evaluation">
+      <main className="certificate-page workspace-page mx-auto max-w-3xl space-y-5 p-3 sm:p-6">
+        <PageTitle icon={Presentation}>Activity evaluation</PageTitle>
+        {user?.role === "admin"
+          ? <p className="certificate-panel p-4 text-sm">Open this link with a registered student or alumni account to answer the evaluation.</p>
+          : <CertificateEvaluations key={evaluationId} eventId={evaluationId} />}
+      </main>
+    </DevelopmentShell>;
+  }
+  return <CertificateCollection user={user} />;
+}
+
+function CertificateCollection({ user }) {
   const state = useDevelopment();
   const certificates = state.data?.digitalCertificates || [];
   const [query, setQuery] = useState("");
@@ -52,6 +70,7 @@ export default function StudentCertificates() {
         <Link to={`${basePath}/portfolio`} className="certificate-button self-start sm:self-center">View portfolio<ArrowUpRight size={15} /></Link>
       </header>
       <DevelopmentStatus state={state} />
+      {["student", "alumni"].includes(user?.role) && <CertificateEvaluations />}
       <dl aria-label="Certificate collection summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard loading={state.loading} label="Total certificates" value={ready ? certificates.length : "—"} note="In your collection" icon={Award} />
         {ACTIVITIES.map(([key, label, icon]) => <StatCard loading={state.loading} key={key} label={label} value={ready ? certificates.filter(item => item.activityType === key).length : "—"} note="Confirmed participation" icon={icon} />)}
@@ -109,7 +128,7 @@ export default function StudentCertificates() {
           <h2>How certificates are issued</h2>
           <p className="certificate-guide-intro">From participation to a certificate in your collection.</p>
           <ol>
-            {[["Take part", "Complete an event, training, or seminar."], ["Get confirmed", "An administrator confirms your participation."], ["Receive your certificate", "Your digital certificate is generated and saved automatically."]].map(([title, description], index) => <li key={title}><span className="certificate-step">{index + 1}</span><div><h3>{title}</h3><p>{description}</p></div></li>)}
+            {[["Take part", "Complete an event, training, or seminar."], ["Submit the evaluation", "Answer the form your organizer publishes for a scheduled activity."], ["Receive your certificate", "Your certificate appears here after the administrator confirms attendance and issues it."]].map(([title, description], index) => <li key={title}><span className="certificate-step">{index + 1}</span><div><h3>{title}</h3><p>{description}</p></div></li>)}
           </ol>
           <div className="certificate-guide-note"><Check size={16} /><p>Open a certificate to preview, download, or print a copy.</p></div>
         </aside>

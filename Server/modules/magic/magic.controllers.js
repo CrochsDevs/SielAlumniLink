@@ -69,7 +69,10 @@ export const sendMagicLink = async (req, res) => {
       sessionVersion: sessionVersion(user)
     });
 
-    const loginUrl = `${frontendOrigin(process.env, req.headers?.origin)}/verify-magic-link?token=${token}`;
+    const evaluationId = req.body?.evaluationId;
+    const evaluationQuery = typeof evaluationId === 'string' && /^[a-f0-9]{24}$/i.test(evaluationId)
+      ? `&evaluation=${evaluationId}` : '';
+    const loginUrl = `${frontendOrigin(process.env, req.headers?.origin)}/verify-magic-link?token=${token}${evaluationQuery}`;
     const emailResult = await sendMagicLinkEmail(email, loginUrl, authDeliveryContext(res));
 
     if (!emailResult.success) {

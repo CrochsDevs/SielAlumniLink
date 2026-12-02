@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Navigate, Link } from "react-router-dom";
+import { Navigate, Link, useLocation } from "react-router-dom";
 import { gooeyToast as toast } from "goey-toast";
 import { ArrowRight, CircleHelp, Eye, EyeOff, KeyRound, Mail, X } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import GraduationCapLoader from "../components/ui/GraduationCapLoader";
 import clsuLogo from "../assets/logo/clsu_logo.png";
+import { evaluationIdFromSearch, evaluationPath } from "../utils/evaluationLink";
 import "./login.css";
 
 const errorToast = (title, description) => toast.error(title, { description });
@@ -15,6 +16,8 @@ const loginMessage = (message) =>
     : message;
 
 const Login = () => {
+  const { search } = useLocation();
+  const evaluationId = evaluationIdFromSearch(search);
   const {
     login,
     requestMagicLink,
@@ -86,7 +89,7 @@ const Login = () => {
     if (loading || magicCooldown > 0) return;
     setMagicMessage("");
     setLoading(true);
-    const result = await requestMagicLink(formData.email);
+    const result = await requestMagicLink(formData.email, evaluationId);
     setMagicCooldown(result.retryAfter || 0);
     if (result.success) {
       setMagicMessage(result.message);
@@ -108,11 +111,12 @@ const Login = () => {
   // The chat provider remounts this page when the account changes. Use the
   // accepted session so that a remount cannot briefly show the login form.
   if (isAuthenticated) {
+    const setupPath = evaluationId ? `/setup-password?evaluation=${encodeURIComponent(evaluationId)}` : "/setup-password";
     return (
       <>
         <GraduationCapLoader label="Signing you in" />
         <Navigate
-          to={user?.passwordSetupRequired ? "/setup-password" : "/"}
+          to={user?.passwordSetupRequired ? setupPath : evaluationId && user?.role !== "admin" ? evaluationPath(evaluationId) : "/"}
           replace
         />
       </>

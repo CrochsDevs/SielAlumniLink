@@ -26,7 +26,6 @@ import feedRoutes from "../modules/feed/feed.routes.js";
 import developmentRoutes from "../modules/development/development.routes.js";
 
 import certificateRoutes from "../modules/development/certificates.routes.js";
-import meetingRoutes from "../modules/meetings/meetings.routes.js";
 import employmentRoutes from "../modules/employment/employment.routes.js";
 import mentorshipRoutes from "../modules/mentorship/mentorship.routes.js";
 import reportRoutes from "../modules/reports/reports.routes.js";
@@ -99,7 +98,6 @@ app.use("/api/feed", feedRoutes);
 app.use("/api/community", communityRoutes);
 app.use("/api/development", developmentRoutes);
 app.use("/api/certificates", certificateRoutes);
-app.use("/api/meetings", meetingRoutes);
 app.use("/api/employment", employmentRoutes);
 app.use("/api/mentorship", mentorshipRoutes);
 app.use("/api/reports", reportRoutes);

@@ -14,6 +14,7 @@ import { ensurePerformanceIndexes } from '../config/performance-indexes.js';
 import { validateProductionSecurity } from '../config/runtime-security.js';
 import { ensureMagicLinkIndexes } from '../modules/magic/magic.models.js';
 import { ensureInvitationIndexes } from '../modules/users/user-invitations.js';
+import { startGoogleCalendarSync } from '../modules/events/google-calendar.js';
 
 validateProductionSecurity();
 await connectDB();
@@ -28,6 +29,7 @@ await ensureCommunityIndexes(client.db('SielAlumni'));
 await ensurePerformanceIndexes(client.db('SielAlumni'));
 await AuthModel.markPasswordSetupRequiredForExistingUsers();
 await AuthModel.normalizeLegacyRoles();
+await startGoogleCalendarSync();
 
 const server = createServer(app);
 initSocket(server);

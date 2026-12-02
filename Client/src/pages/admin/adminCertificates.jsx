@@ -3,17 +3,19 @@ import ContentSkeleton from "../../components/ui/Skeleton";
 import GraduationCapLoader from "../../components/ui/GraduationCapLoader";
 import { AdminTabs, AdminButton } from "../../components/admin/AdminUI";
 import PageHeader from "../../components/ui/PageHeader";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Plus, BadgeCheck, Search, Award, Users, Clock, Eye, Download } from "lucide-react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Plus, BadgeCheck, Search, Award, Users, Clock, Eye, Download, CalendarDays } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import AdminSidebar from "../../layout/sidebar/admin/adminSidebar";
 import AdminTopbar from "../../layout/topbar/alumni/adminTopbar";
 import { FeedDialog } from "../../components/feed/FeedComposer";
 import CertificatePreview from "../../components/student/CertificatePreview";
+import EventEvaluationBuilder from "../../components/admin/EventEvaluationBuilder";
 import DataPagination from "../../components/ui/data-pagination";
 import "./adminCertificates.css";
 import api from "../../utils/axios";
+import useVisiblePolling from "../../hooks/useVisiblePolling";
 
 const card =
   "admin-panel";
@@ -22,8 +24,11 @@ const input =
   "mt-2 w-full rounded-lg border border-zinc-200 bg-white p-3 text-sm outline-none focus:border-brand dark:border-zinc-700 dark:bg-zinc-900";
 const today = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+const canIssue = record => !record.evaluationStatus || record.evaluationStatus === "submitted";
+const evaluationStatus = { pending: "Awaiting evaluation", unpublished: "Evaluation form needed", submitted: "Evaluation submitted" };
 export default function AdminCertificates() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [participants, setParticipants] = useState([]);
   const [pending, setPending] = useState([]);
@@ -44,7 +49,7 @@ export default function AdminCertificates() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [selected, setSelected] = useState(null);
-  const [view, setView] = useState("pending");
+  const [view, setView] = useState(() => searchParams.get("view") === "evaluations" ? "evaluations" : "pending");
   const [query, setQuery] = useState("");
   const [activity, setActivity] = useState("");
   const [page, setPage] = useState(1);
@@ -63,13 +68,15 @@ export default function AdminCertificates() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const currentPage = Math.min(page, totalPages);
   const visible = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
+  const selectable = visible.filter(canIssue);
+  const endedEvents = events.filter(event => event.hasEnded);
   const matchingPeople = participants.filter(person => [person.name, person.program, person.email].join(" ").toLowerCase().includes(recipientQuery.trim().toLowerCase()));
   const toggle = (id, values, setter) => setter(values.includes(id) ? values.filter(value => value !== id) : [...values, id]);
   const changeView = value => { setView(value); setPage(1); setActivity(""); setChecked([]); };
   const exportCsv = () => {
     const columns = ["Student", "Activity", "Type", "Participation date", "Certificate number"];
     const rows = filtered.map(record => [record.recipientName, record.title, record.activityType, record.participationDate, record.certificateNumber]);
-    const csv = [columns, ...rows].map(row => row.map(value => '"' + String(value || "").replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '\"\"') + '"').join(",")).join("\r\n");
+    const csv = [columns, ...rows].map(row => row.map(value => '"' + String(value || "").replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""') + '"').join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a"); link.href = url; link.download = "issued-certificates.csv"; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -88,12 +95,7 @@ export default function AdminCertificates() {
       setIssued(certificates.data.data);
       try {
         const response = await api.get("/events", { params: { all: "true" } });
-        setEvents(
-          response.data.data.filter(
-            (event) =>
-              new Date(event.endAt || event.startAt).getTime() <= Date.now(),
-          ),
-        );
+        setEvents(response.data.data);
       } catch {
         setEvents([]);
       }
@@ -108,6 +110,10 @@ export default function AdminCertificates() {
   useEffect(() => {
     Promise.resolve().then(load);
   }, [load]);
+  useVisiblePolling(async () => {
+    const response = await api.get("/certificates/attendance");
+    setPending(response.data.data);
+  }, 15000, view === "pending" && !loading && !editor);
   const open = (record) => {
     setRecipientIds([]);
     setRecipientQuery("");
@@ -202,13 +208,17 @@ export default function AdminCertificates() {
             </p>
           )}
           <div className="cert-admin-summary">
-            {[ [Clock, "Awaiting review", pending.length, "Participation records to confirm"], [Award, "Certificates issued", issued.length, "Available in student portfolios"], [Users, "Recipients", new Set(issued.map(item => item.studentAuthId)).size, "Students with issued certificates"] ].map(([Icon, label, value, hint]) => <div className="admin-panel cert-admin-stat" key={label}><span className="cert-admin-stat-icon"><Icon size={21} /></span><div><p>{label}</p><strong>{loading ? "-" : value.toLocaleString()}</strong><small>{hint}</small></div></div>)}
+            {[ [Clock, "Awaiting review", pending.length, "Participation records to confirm"], [Award, "Certificates issued", issued.length, "Available in student portfolios"], [Users, "Recipients", new Set(issued.map(item => item.studentAuthId)).size, "Students with issued certificates"] ].map(([icon, label, value, hint]) => <div className="admin-panel cert-admin-stat" key={label}><span className="cert-admin-stat-icon">{createElement(icon, { size: 21 })}</span><div><p>{label}</p><strong>{loading ? "-" : value.toLocaleString()}</strong><small>{hint}</small></div></div>)}
           </div>
           {notice && <p role="status" className="cert-admin-notice">{notice}</p>}
           <AdminTabs label="Certificate management views" value={view} onChange={changeView} items={[
             { id: "pending", label: "Attendance review", count: loading ? "-" : pending.length },
+            { id: "evaluations", label: "Evaluation forms" },
             { id: "issued", label: "Issued certificates", count: loading ? "-" : issued.length },
           ]} />
+          {view === "evaluations" ? (
+            <EventEvaluationBuilder events={events} initialEventId={searchParams.get("event")} onPublished={load} />
+          ) : (
           <section className="admin-panel cert-admin-workspace" aria-label="Certificate records">
             <div className="cert-admin-toolbar">
               <label className="cert-admin-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Search certificate records" placeholder="Search student, activity, or certificate ID" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} /></label>
@@ -219,22 +229,24 @@ export default function AdminCertificates() {
             {view === "pending" && checked.length > 0 && <div className="cert-admin-selection"><span><strong>{checked.length}</strong> selected across pages</span><div><button type="button" onClick={() => setChecked([])}>Clear selection</button><AdminButton disabled={loading} onClick={() => open({ bulk: true })}><BadgeCheck size={15} />Issue selected</AdminButton></div></div>}
             {loading ? <ContentSkeleton variant="table" count={5} label="Loading records..." /> : !filtered.length ? <div className="cert-admin-empty"><Award size={32} /><h3>{query || activity ? "No matching records" : view === "pending" ? "All caught up" : "No certificates issued yet"}</h3><p>{query || activity ? "Try another student name, activity, or certificate ID." : view === "pending" ? "No participation records waiting for review." : "Record participation or confirm attendance to issue certificates."}</p></div> : <>
               <div className="cert-admin-table-scroll"><table className="cert-admin-table"><caption className="sr-only">{view === "pending" ? "Attendance waiting for confirmation" : "Issued certificates"}</caption><thead><tr>
-                {view === "pending" && <th className="cert-admin-check"><input type="checkbox" aria-label="Select all on this page" checked={visible.length > 0 && visible.every(record => checked.includes(record._id))} ref={node => { if (node) node.indeterminate = visible.some(record => checked.includes(record._id)) && !visible.every(record => checked.includes(record._id)); }} onChange={event => setChecked(event.target.checked ? [...new Set([...checked, ...visible.map(record => record._id)])] : checked.filter(id => !visible.some(record => record._id === id)))} /></th>}
+                {view === "pending" && <th className="cert-admin-check"><input type="checkbox" aria-label="Select all eligible records on this page" disabled={!selectable.length} checked={selectable.length > 0 && selectable.every(record => checked.includes(record._id))} ref={node => { if (node) node.indeterminate = selectable.some(record => checked.includes(record._id)) && !selectable.every(record => checked.includes(record._id)); }} onChange={event => setChecked(event.target.checked ? [...new Set([...checked, ...selectable.map(record => record._id)])] : checked.filter(id => !selectable.some(record => record._id === id)))} /></th>}
                 <th>Student</th><th>Activity</th><th>Date</th><th>{view === "pending" ? "Status" : "Certificate ID"}</th><th><span className="sr-only">Actions</span></th>
               </tr></thead><tbody>{visible.map(record => <tr key={record._id} data-attendance={view === "pending" ? record._id : undefined} data-certificate={view === "issued" ? record._id : undefined} className={checked.includes(record._id) ? "is-selected" : ""}>
-                {view === "pending" && <td className="cert-admin-check"><input type="checkbox" aria-label={`Select ${record.studentName} for ${record.title}`} checked={checked.includes(record._id)} onChange={() => toggle(record._id, checked, setChecked)} /></td>}
+                {view === "pending" && <td className="cert-admin-check"><input type="checkbox" aria-label={`Select ${record.studentName} for ${record.title}`} disabled={!canIssue(record)} checked={checked.includes(record._id)} onChange={() => toggle(record._id, checked, setChecked)} /></td>}
                 <td><strong>{record.studentName || record.recipientName}</strong>{record.studentEmail && <small>{record.studentEmail}</small>}</td>
                 <td><strong>{record.title}</strong><small className="capitalize">{record.activityType || "event"}</small></td><td className="cert-admin-date">{record.date || record.participationDate}</td>
-                <td>{view === "pending" ? <span className="cert-admin-status">Awaiting review</span> : <span className="cert-admin-number">{record.certificateNumber}</span>}</td>
-                <td><button type="button" className="cert-admin-row-action" onClick={() => view === "pending" ? open(record) : setSelected(record)}>{view === "pending" ? <BadgeCheck size={15} /> : <Eye size={15} />}{view === "pending" ? "Confirm participation" : "View certificate"}</button></td>
+                <td>{view === "pending" ? <span className="cert-admin-status">{evaluationStatus[record.evaluationStatus] || "Awaiting review"}</span> : <span className="cert-admin-number">{record.certificateNumber}</span>}</td>
+                <td>{(view === "issued" || canIssue(record)) && <button type="button" className="cert-admin-row-action" onClick={() => view === "pending" ? open(record) : setSelected(record)}>{view === "pending" ? <BadgeCheck size={15} /> : <Eye size={15} />}{view === "pending" ? "Confirm participation" : "View certificate"}</button>}</td>
               </tr>)}</tbody></table></div>
               <DataPagination page={currentPage} totalPages={totalPages} onPageChange={setPage} perPage={perPage} onPerPageChange={value => { setPerPage(value); setPage(1); }} perPageOptions={[20, 50, 100]} totalItems={filtered.length} itemLabel="records" />
             </>}
           </section>
+          )}
           <Link
             to="/admin/events"
-            className="inline-block text-xs font-medium text-brand"
+            className="admin-button admin-button-secondary w-fit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
+            <CalendarDays aria-hidden="true" />
             Open event calendar
           </Link>
           {editor && (
@@ -282,7 +294,7 @@ export default function AdminCertificates() {
                           className={input}
                         >
                           <option value="">Enter an activity manually</option>
-                          {events.map((item) => (
+                          {endedEvents.map((item) => (
                             <option key={item._id} value={item._id}>
                               {item.title}
                             </option>

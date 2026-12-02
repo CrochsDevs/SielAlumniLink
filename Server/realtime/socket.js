@@ -12,7 +12,6 @@ import { sessionValidation } from './session-validation.js';
 import AuthModel from "../modules/auth/auth.models.js";
 import PresenceStore from "./presence.store.js";
 import { attachPresence } from "./presence.socket.js";
-import { initializeMeetings } from "../modules/meetings/meetings.socket.js";
 import { createCallService } from "./calls.js";
 import { createGroupCallRuntime } from "./group-calls.js";
 import { createGroupCallJoinRecorder } from './group-call-activity.js';
@@ -89,7 +88,6 @@ export const initSocket = (server) => {
   };
   sessionEvents.on("revoked", revoke);
   server.once("close", () => sessionEvents.off("revoked", revoke));
-  const meetings = initializeMeetings(io);
   groupCalls = createGroupCallRuntime(io, {
     emitToUser,
     recordJoin: createGroupCallJoinRecorder({ conversations: ConversationModel, messages: MessageModel, senders: messageSenders, emit: emitToUser }),
@@ -261,7 +259,6 @@ export const initSocket = (server) => {
       clearInterval(timer);
       clearTimeout(expiryTimer);
     });
-    meetings.attach(socket);
     groupCalls.attach(socket);
     const authId = String(socket.user._id);
     // Personal room so the server can push to all of a user's tabs.

@@ -7,6 +7,12 @@ const admin = { _id: 'cccccccccccccccccccccccc', role: 'admin' };
 const student = { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', role: 'student', email: 'student@example.test' };
 const stranger = { _id: 'bbbbbbbbbbbbbbbbbbbbbbbb', role: 'student', email: 'other@example.test' };
 const participation = { title: 'Career Seminar', date: '2025-02-15', organizer: 'SielAlumni', type: 'seminar', completed: true };
+function seedEvaluatedAttendance(seed) {
+  const eventId = 'eeeeeeeeeeeeeeeeeeeeeeee';
+  const attendanceId = 'dddddddddddddddddddddddd';
+  seed('student_event_attendance', { _id: attendanceId, eventId, authId: student._id, title: participation.title, date: participation.date });
+  seed('event_registrations', { _id: 'registered', eventId, authId: student._id, attendanceId, evaluationSubmittedAt: new Date() });
+}
 function fixture() {
   const reads = { find: 0, findOne: 0 };
   const buckets = new Map();
@@ -116,8 +122,8 @@ test('new and legacy certificate IDs use the CLSU prefix across lists, retries a
 test('scheduled activities must have ended and repeated issuance matches existing attendance', async () => {
   const { service, seed } = fixture();
   seed('events', { _id: 'eeeeeeeeeeeeeeeeeeeeeeee', title: participation.title, startAt: '2025-02-15T09:00:00+08:00', endAt: '2025-02-15T12:00:00+08:00' });
-  seed('event_registrations', { _id: 'registered', eventId: 'eeeeeeeeeeeeeeeeeeeeeeee', authId: student._id });
-  const first = await service.issue(admin, student._id, participation);
+  seedEvaluatedAttendance(seed);
+  const first = await service.confirm(admin, 'dddddddddddddddddddddddd', participation);
   const scheduled = await service.issue(admin, student._id, { ...participation, eventId: 'eeeeeeeeeeeeeeeeeeeeeeee', title: 'Forged' });
   assert.equal(first._id, scheduled._id);
   seed('events', { _id: 'ffffffffffffffffffffffff', title: 'Future event', startAt: '2099-02-15T09:00:00Z' });
@@ -136,7 +142,7 @@ test('scheduled certificate type and organizer come from the official activity',
   const { service, seed } = fixture();
   seed('events', { _id: 'eeeeeeeeeeeeeeeeeeeeeeee', title: 'Official Training', activityType: 'training', organizer: 'CLSU Career Development', startAt: '2025-02-15T09:00:00+08:00', endAt: '2025-02-15T12:00:00+08:00' });
   await assert.rejects(service.issue(admin, student._id, { ...participation, eventId: 'eeeeeeeeeeeeeeeeeeeeeeee' }), error => error.status === 403);
-  seed('event_registrations', { _id: 'registered', eventId: 'eeeeeeeeeeeeeeeeeeeeeeee', authId: student._id });
+  seedEvaluatedAttendance(seed);
   const certificate = await service.issue(admin, student._id, { ...participation, eventId: 'eeeeeeeeeeeeeeeeeeeeeeee' });
   assert.equal(certificate.activityType, 'training'); assert.equal(certificate.organizer, 'CLSU Career Development');
 });
