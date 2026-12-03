@@ -78,24 +78,14 @@ export function OverviewStats({ data }) {
       to: "/admin/surveys",
       icon: ClipboardList,
     },
+    { label: "Certificates issued", value: o?.certificates, to: "/admin/certificates", icon: Award },
+    { label: "Published feed posts", value: o?.posts, to: "/feed", icon: MessageSquare },
+    { label: "Blocked posts", value: o?.blockedPosts, to: "/feed", icon: ShieldCheck },
+    { label: "Active announcements", value: o?.announcements, to: "/admin/announcements", icon: Megaphone },
   ];
   return (
-    <AdminStatGrid columns={4}>
-      {items.map((item, index) => (
-        <AdminStatCard
-          key={item.label}
-          {...item}
-          featured={false}
-          caption={
-            [
-              "registered members",
-              "open opportunities",
-              "scheduled activities",
-              "accepting responses",
-            ][index]
-          }
-        />
-      ))}
+    <AdminStatGrid columns={4} className="dashboard-metrics">
+      {items.map(item => <AdminStatCard key={item.label} {...item} />)}
     </AdminStatGrid>
   );
 }
@@ -376,38 +366,6 @@ export function UpdatesPanel({ overview: o }) {
         <ArrowRight size={14} />
       </Link>
     </section>
-  );
-}
-
-export function OperationsStrip({ overview: o }) {
-  const items = [
-    ["Certificates issued", o?.certificates, "/admin/certificates", Award],
-    ["Published feed posts", o?.posts, "/feed", MessageSquare],
-    ["Blocked posts", o?.blockedPosts, "/feed", ShieldCheck],
-    [
-      "Active announcements",
-      o?.announcements,
-      "/admin/announcements",
-      Megaphone,
-    ],
-  ];
-  return (
-    <div className="dashboard-operations" aria-label="Community operations">
-      {items.map(([label, value, to, Icon]) => (
-        <Link key={label} to={to} className="dashboard-operation">
-          <span className="operation-icon">
-            {createElement(Icon, { size: 19 })}
-          </span>
-          <div>
-            <p className="operation-value">
-              {value == null ? "?" : number(value)}
-            </p>
-            <p className="operation-label">{label}</p>
-          </div>
-          <ArrowUpRight size={15} className="dashboard-operation-arrow" />
-        </Link>
-      ))}
-    </div>
   );
 }
 

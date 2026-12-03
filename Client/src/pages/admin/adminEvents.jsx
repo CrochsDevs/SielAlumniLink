@@ -24,6 +24,7 @@ import {
   Trash2,
   Calendar,
   CalendarDays,
+  RefreshCw,
   LayoutGrid,
   CalendarPlus,
   Power,
@@ -45,6 +46,7 @@ import DataPagination from "../../components/ui/data-pagination";
 import api from "../../utils/axios";
 import OpportunityEditor from "../../components/career/LazyOpportunityEditor";
 import EventDescription from "../../components/events/EventDescription";
+import googleCalendarIcon from "../../assets/google-calendar.png";
 import "./adminEvents.css";
 
 const EVENT_COLUMNS = [
@@ -1356,14 +1358,29 @@ export default function AdminEvents() {
               <AdminButton to="/activities"><LayoutGrid size={15} />Browse activities</AdminButton>
               {google?.configured && !google.connected && (
                 <AdminButton onClick={connectGoogle} disabled={googleBusy}>
-                  <Calendar size={15} />Connect Google Calendar
+                  <img src={googleCalendarIcon} alt="" width="18" height="18" />Connect Google Calendar
                 </AdminButton>
               )}
             </PageHeader>
             {google && (
-              <p className="text-xs text-zinc-500" role="status">
-                {google.connected ? "Google Calendar connected" : google.configured ? "Connect Google Calendar to sync published events and create Meet links." : "Google Calendar setup is required to sync events and create Meet links."}
-              </p>
+              <div role="status">
+                {google.connected ? (
+                  <div className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-800">
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      <img src={googleCalendarIcon} alt="" width="24" height="24" />
+                      Google Calendar
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200">
+                      <RefreshCw size={14} aria-hidden="true" />
+                      Connected
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                    {google.configured ? "Connect Google Calendar to sync published events and create Meet links." : "Google Calendar setup is required to sync events and create Meet links."}
+                  </p>
+                )}
+              </div>
             )}
             <AdminStatGrid columns={3}>
               {[

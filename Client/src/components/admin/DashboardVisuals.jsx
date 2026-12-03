@@ -10,12 +10,10 @@ export function CoverageGauge({ data }) {
     <div className="dashboard-card-heading"><h2>Employment tracer coverage</h2><Link className="dashboard-view-link" to="/admin/tracer">View report <ArrowUpRight size={13} /></Link></div>
     <div className="coverage-gauge" role="img" aria-label={responses == null ? 'Tracer coverage unavailable' : `${rate}% of alumni responded`}>
       <svg viewBox="0 0 300 220" aria-hidden="true">
-        {Array.from({ length: 26 }, (_, i) => {
-          const angle = (150 + i * 240 / 25) * Math.PI / 180;
-          return <line key={i} x1={150 + 90 * Math.cos(angle)} y1={140 + 90 * Math.sin(angle)} x2={150 + 116 * Math.cos(angle)} y2={140 + 116 * Math.sin(angle)} stroke={responses != null && i < Math.round(rate * 26 / 100) ? 'hsl(var(--primary))' : 'var(--gauge-track)'} strokeWidth="11" strokeLinecap="round" />;
-        })}
-        <text x="150" y="143" textAnchor="middle" className="coverage-number">{responses == null ? '—' : `${rate}%`}</text>
-        <text x="150" y="167" textAnchor="middle" className="coverage-caption">alumni responded</text>
+        <circle cx="150" cy="110" r="86" fill="none" stroke="var(--gauge-track)" strokeWidth="13" />
+        {rate > 0 && <circle cx="150" cy="110" r="86" fill="none" stroke="hsl(var(--primary))" strokeWidth="13" strokeLinecap="round" pathLength="100" strokeDasharray={`${rate} 100`} transform="rotate(-90 150 110)" />}
+        <text x="150" y="112" textAnchor="middle" className="coverage-number">{responses == null ? '—' : `${rate}%`}</text>
+        <text x="150" y="133" textAnchor="middle" className="coverage-caption">alumni responded</text>
       </svg>
     </div>
     <div className="coverage-legend"><span><i />Responded <strong>{responses ?? '—'}</strong></span><span><i className="is-muted" />Remaining <strong>{responses == null ? '—' : Math.max(0, total - responses)}</strong></span></div>

@@ -293,3 +293,59 @@
 
 }
 
+
+/* Dashboard shell and navigation */
+.admin-dashboard-shell .admin-sidebar,
+.admin-dashboard-shell .member-topbar > header { box-shadow: none; }
+.admin-dashboard-shell .admin-sidebar-brand { padding-block: 22px; border-bottom: 1px solid var(--sidebar-line); }
+.admin-dashboard-shell .admin-sidebar-scroll { padding-top: 18px; }
+.admin-dashboard-shell .admin-menu-group + .admin-menu-group { margin-top: 24px; }
+.admin-dashboard-shell .admin-sidebar .admin-menu-item.is-active { box-shadow: inset 3px 0 #5bd39a; }
+.admin-dashboard-shell .member-topbar button:focus-visible,
+.admin-overview :is(a, button):focus-visible { outline: 2px solid #159958; outline-offset: 2px; }
+.dark .admin-dashboard-shell .admin-sidebar { --sidebar-surface: #202326; }
+.dark .member-workspace.admin-workspace > .admin-dashboard-shell { background: #17191b; }
+.admin-overview .workspace-page-header { padding-block: 10px 20px; }
+.admin-overview .page-header-actions .admin-button { min-height: 40px; padding-inline: 16px; }
+.admin-overview .dashboard-view-switch { overflow-x: auto; padding: 3px 2px 8px; }
+.admin-overview .dashboard-view-switch .admin-tabs { box-shadow: none; }
+.admin-dashboard-shell .admin-overview { --dashboard-shadow: none; --card-muted: #57636b; }
+.dark .admin-dashboard-shell .admin-overview {
+  --card-surface: #242629; --card-border: #383b3f; --card-muted: #adb4bb;
+  --card-ink: #f5f7f8; --card-soft: #2b3032; --gauge-track: #363f3c;
+}
+.admin-workspace .admin-overview .dashboard-metrics { grid-auto-rows: 1fr; gap: 12px; }
+.admin-workspace .admin-overview .dashboard-metrics .admin-stat-card {
+  padding: 16px; border: 1px solid var(--dashboard-edge); border-color: color-mix(in srgb, var(--card-muted) 25%, transparent);
+  background: var(--card-surface); border-radius: 14px; transition: border-color 150ms;
+}
+.admin-workspace .admin-overview .dashboard-metrics .admin-stat-card:hover { border-color: #33895e; }
+.admin-overview .dashboard-metrics .dashboard-stat-icon {
+  display: grid; border: 0; border-radius: 9px; color: #137340; background: #e0f2e7;
+}
+.dark .admin-overview .dashboard-metrics .dashboard-stat-icon { color: #84dbab; background: #243d32; }
+.admin-workspace .admin-overview .dashboard-metrics .dashboard-stat-label { font-size: 12px; font-weight: 600; color: var(--card-ink); }
+.admin-workspace .admin-overview .dashboard-metrics .dashboard-stat-body { padding: 12px 0 4px; }
+.admin-workspace .admin-overview .dashboard-metrics .dashboard-stat-value { font-size: 32px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.admin-workspace .admin-overview .dashboard-metrics .dashboard-stat-footer { margin: 0; padding: 4px 0 0; }
+.admin-overview .dashboard-metrics .dashboard-stat-footer > svg,
+.admin-overview .dashboard-metrics .dashboard-status-dot { display: none; }
+.admin-overview .dashboard-card h2 { font-size: 15px; letter-spacing: -.015em; }
+.admin-overview .coverage-number { font-weight: 650; }
+.admin-overview .coverage-legend > span { border: 0; background: var(--card-soft); font-size: 12px; }
+.admin-overview .dashboard-calendar-grid { border: 0; background: var(--card-surface); gap: 2px; }
+.admin-overview .dashboard-calendar-grid button { border-radius: 8px; }
+.admin-overview .dashboard-event-copy p, .admin-overview .queue-label { font-size: 12px; }
+.admin-overview .dashboard-event:hover, .admin-overview .dashboard-queue > a:hover { background: color-mix(in srgb, #159958 9%, var(--card-surface)); }
+.dark .admin-overview .queue-count.has-items { color: #f5d08a; }
+.admin-overview .dashboard-summary .dashboard-event-date { background: var(--card-surface); border: 1px solid var(--card-border); }
+@media (max-width: 600px) {
+  .admin-workspace .admin-overview .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .admin-workspace .admin-overview .dashboard-metrics .admin-stat-card { padding: 12px; }
+  .admin-overview .dashboard-metrics .dashboard-stat-header { align-items: flex-start; flex-wrap: wrap; }
+  .admin-overview .dashboard-metrics .dashboard-stat-label { width: 100%; }
+  .admin-overview .dashboard-metrics .dashboard-card-arrow { position: absolute; top: 16px; right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-workspace .admin-overview .dashboard-metrics .admin-stat-card { transition: none; }
+}

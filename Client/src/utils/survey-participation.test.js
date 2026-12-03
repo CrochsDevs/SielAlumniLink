@@ -12,15 +12,12 @@ const groups = [{ year: '2023-2024', program: 'Education', target: 4, submitted:
 test('academic year options include Users years without questionnaire targets', () => {
   const view = participationView(groups, alumni);
   assert.deepEqual(view.years, ['2025-2026', '2023-2024']);
-  assert.deepEqual(view.rows[0], { year: '2025-2026', target: 0, submitted: 0, legacy: 0 });
-  assert.equal(view.rows[1].submitted, 2);
+  assert.deepEqual(view.rows, [{ year: '2023-2024', target: 4, submitted: 2, legacy: 0 }]);
 });
 
 test('2025-2026 filters all chart and table data without pulling in another cohort', () => {
   const view = participationView(groups, alumni, { year: '2025-2026', program: 'IT' });
-  assert.equal(view.rows.length, 1);
-  assert.equal(view.rows[0].year, '2025-2026');
-  assert.equal(view.rows[0].target, 0);
+  assert.deepEqual(view.rows, []);
   assert.equal(participationView(groups, alumni, { year: '2025-2026', program: 'Education' }).rows.length, 0);
 });
 

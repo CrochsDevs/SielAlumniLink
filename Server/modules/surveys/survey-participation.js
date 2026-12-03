@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { activeAccount } from '../auth/session-token.js';
-import { academicYear } from '../../../Shared/academic-year.js';
+import { academicYear, academicYearFromBatch } from '../../../Shared/academic-year.js';
 import { withGraduationCohorts } from '../users/graduation-cohort.js';
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -67,10 +67,14 @@ export function createSurveyParticipation(db) {
     async report(surveyId) {
       const survey = await surveyFor(surveyId);
       const filter = { surveyId: survey._id };
+      const yearIndex = survey.questions?.findIndex(question =>
+        /^(year of graduation|graduation year)$/i.test(question.text?.trim())) ?? -1;
       const [audience, invitations, responses] = await Promise.all([
         targets.find(filter).toArray(),
         db.collection('survey_invitations').find(filter, { projection: { authId: 1 } }).toArray(),
-        db.collection('survey_responses').find(filter, { projection: { authId: 1 } }).toArray(),
+        db.collection('survey_responses').find(filter, { projection: {
+          authId: 1, ...(yearIndex >= 0 && { answers: { $slice: [yearIndex, 1] } }),
+        } }).toArray(),
       ]);
       const memberIds = [...new Set([...audience, ...invitations].map(row => String(row.authId)))];
       if (!memberIds.length) return participationSummary(audience, invitations, responses);
@@ -79,13 +83,14 @@ export function createSurveyParticipation(db) {
         { projection: { authId: 1, batch: 1, graduationAcademicYear: 1, program: 1 } }).toArray());
       const byId = new Map(profiles.map(profile => [String(profile.authId), profile]));
       const existing = new Map(audience.map(row => [String(row.authId), row]));
+      const answerYears = new Map(responses.map(row => [String(row.authId), academicYearFromBatch(row.answers?.[0])]));
       const resolved = memberIds.map(authId => {
         const profile = byId.get(authId);
         const snapshot = existing.get(authId);
         return { ...snapshot, authId,
-          graduationAcademicYear: profile?.graduationAcademicYear || snapshot?.graduationAcademicYear || '',
+          graduationAcademicYear: profile?.graduationAcademicYear || snapshot?.graduationAcademicYear || answerYears.get(authId) || '',
           program: snapshot?.program || profile?.program || '',
-          legacy: !snapshot && !profile?.graduationAcademicYear,
+          legacy: !snapshot && !profile?.graduationAcademicYear && !answerYears.get(authId),
         };
       });
       return participationSummary(resolved, invitations, responses);

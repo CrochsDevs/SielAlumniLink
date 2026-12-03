@@ -7,11 +7,6 @@ export function participationView(groups, alumni, { year = '', program = '' } = 
   const programs = [...new Set([...groups.map(row => row.program), ...members.map(member => member.program || 'Unassigned')])].sort();
   const grouped = new Map();
   const include = (rowYear, rowProgram) => (!year || year === rowYear) && (!program || program === rowProgram);
-  for (const member of members) {
-    const rowYear = memberYear(member);
-    if (include(rowYear, member.program || 'Unassigned') && !grouped.has(rowYear))
-      grouped.set(rowYear, { year: rowYear, target: 0, submitted: 0, legacy: 0 });
-  }
   for (const row of groups) {
     if (!include(row.year, row.program)) continue;
     const item = grouped.get(row.year) || { year: row.year, target: 0, submitted: 0, legacy: 0 };

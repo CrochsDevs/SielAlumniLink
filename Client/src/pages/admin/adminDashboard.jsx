@@ -16,13 +16,12 @@ import {
 import "./adminDashboard.css";
 import DashboardTracerCharts from "../../components/admin/DashboardTracerCharts";
 import { useEffect, useState } from "react";
-import { RefreshCw, Plus, LayoutDashboard, ChartNoAxesCombined } from "lucide-react";
+import { RefreshCw, ClipboardList, Plus, LayoutDashboard, ChartNoAxesCombined } from "lucide-react";
 import {
   OverviewStats,
   AttentionPanel,
   EventsPanel,
   CommunityPanel,
-  OperationsStrip,
   dashboardPanel,
 } from "../../components/admin/DashboardOverview";
 import { useAuth } from "../../context/useAuth";
@@ -232,9 +231,9 @@ export default function AdminDashboard() {
         />
         <main className="workspace-page admin-overview mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
           <PageHeader
-            title={`Hello, ${user?.name?.trim() || "System Administrator"}`}
+            title={`Welcome back, ${user?.name?.trim() || "System Administrator"}`}
             description={
-              "Here's what's happening in your alumni community today."
+              "Review community activity, tracer coverage, and requests awaiting action."
             }
           >
             <AdminButton
@@ -258,7 +257,7 @@ export default function AdminDashboard() {
               onChange={changeView}
               items={[
                 { id: "overview", label: "Overview", icon: LayoutDashboard },
-                { id: "questionnaires", label: "Questionnaire responses", icon: ChartNoAxesCombined },
+                { id: "questionnaires", label: "Questionnaire responses", icon: ClipboardList },
                 { id: "tracer", label: "Employment tracer insights", icon: ChartNoAxesCombined },
               ]}
             />
@@ -281,10 +280,9 @@ export default function AdminDashboard() {
           )}
           {data && (
             <>
+              <OverviewStats data={data} />
               <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,2.6fr)_minmax(270px,1fr)]">
                 <div className="min-w-0 space-y-4">
-                  <OverviewStats data={data} />
-                  <OperationsStrip overview={data.overview} />
                   <div className="dashboard-visuals">
                     <CoverageGauge data={data} />
                     <DashboardCalendar overview={data.overview} />
