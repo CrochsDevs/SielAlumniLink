@@ -10,7 +10,7 @@ const reloadBrowserSession = () => {
   if (reloadingSession) return;
   reloadingSession = true;
   disconnectSocket();
-  window.location.replace('/');
+  window.location.replace('/dashboard');
 };
 
 const authErrorMessage = (err, fallback) => {

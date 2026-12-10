@@ -69,6 +69,17 @@ test('Brevo requires message acceptance rather than trusting an arbitrary succes
   assertPrivate(logs);
 });
 
+test('Brevo reports an unauthorized IP using a safe diagnostic code', async () => {
+  const events = [];
+  const { send } = fixture({ fetchImpl: async () => Response.json({
+    code: 'unauthorized', message: 'We have detected you are using an unrecognised IP address 192.0.2.1.',
+  }, { status: 401 }) });
+  assert.deepEqual(await send(recipient, magicLinkEmail(link), { onDelivery: event => events.push(event) }), { success: false });
+  assert.deepEqual(events, [{
+    emailProvider: 'brevo', emailDelivery: 'failed', deliveryCode: 'EIPNOTALLOWED', providerStatus: 401,
+  }]);
+});
+
 test('Brevo timeout aborts the request, including a response body that never completes', async () => {
   for (const stallBody of [false, true]) {
     let signal;

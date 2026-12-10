@@ -10,7 +10,7 @@
     // Apply the saved workspace theme before styles and React can paint.
     (() => {
       const path = location.pathname.replace(/\/+$/, '') || '/';
-      const lightPage = ['/login', '/signup', '/forgot-password', '/verify-magic-link', '/setup-password', '/survey-invitations'].includes(path);
+      const lightPage = /^\/announcements\/[^/]+$/.test(path) || ['/', '/home', '/login', '/signup', '/forgot-password', '/verify-magic-link', '/setup-password', '/survey-invitations'].includes(path);
       let theme = 'system';
       try { theme = localStorage.getItem('theme') || 'system'; } catch {}
       const dark = !lightPage && (theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));

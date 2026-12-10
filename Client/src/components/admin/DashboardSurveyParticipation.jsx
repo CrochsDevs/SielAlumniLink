@@ -5,6 +5,7 @@ import DataPagination from '../ui/data-pagination';
 import TableEmptyState from '../ui/TableEmptyState';
 import ContentSkeleton from '../ui/Skeleton';
 import { ADMIN_ROWS_PER_PAGE } from '../../utils/admin-pagination';
+import { AdminSummaryCards } from './AdminUI';
 import { dashboardPanel } from './DashboardOverview';
 import { participationView } from '../../utils/survey-participation';
 
@@ -38,6 +39,7 @@ export default function DashboardSurveyParticipation({ revision }) {
   const [surveyId, setSurveyId] = useState('');
   const [alumni, setAlumni] = useState([]);
   const [year, setYear] = useState('');
+  const [college, setCollege] = useState('');
   const [program, setProgram] = useState('');
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
@@ -69,23 +71,31 @@ export default function DashboardSurveyParticipation({ revision }) {
     return () => { active = false; };
   }, [surveyId, revision, retry]);
   const groups = report?.groups || [];
-  const { rows, years, programs } = participationView(groups, alumni, { year, program });
+  const { rows, years, colleges, programs } = participationView(groups, alumni, { year, college, program });
   const total = rows.reduce((sum, row) => ({ target: sum.target + row.target, submitted: sum.submitted + row.submitted }), { target: 0, submitted: 0 });
-  const rate = row => row.target ? `${Math.round(row.submitted / row.target * 1000) / 10}%` : '—';
+  const rate = (row, fixedDecimals = false) => row.target
+    ? `${fixedDecimals ? (row.submitted / row.target * 100).toFixed(2) : Math.round(row.submitted / row.target * 1000) / 10}%`
+    : '—';
   const pages = Math.max(1, Math.ceil(rows.length / perPage));
   const currentPage = Math.min(page, pages);
   return <section className={dashboardPanel + ' space-y-5'}>
-    <div><h2 className="text-lg font-semibold">Questionnaire responses</h2><p className="mt-1 text-sm text-zinc-500">View submitted responses by academic year and program.</p></div>
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div><h2 className="text-lg font-semibold">Questionnaire responses</h2><p className="mt-1 text-sm text-zinc-500">View submitted responses by academic year, college, and program.</p></div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <label className="text-sm">Questionnaire<select className={selectClass} value={surveyId} onChange={event => setSurveyId(event.target.value)}><option value="">Choose questionnaire</option>{surveys.map(form => <option key={form._id} value={form._id}>{form.title}</option>)}</select></label>
       <label className="text-sm">Academic year<select className={selectClass} value={year} onChange={event => { setYear(event.target.value); setPage(1); }}><option value="">All academic years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
+      <label className="text-sm">College<select className={selectClass} value={college} onChange={event => { setCollege(event.target.value); setProgram(''); setPage(1); }}><option value="">All colleges</option>{colleges.map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="text-sm">Program / course<select className={selectClass} value={program} onChange={event => { setProgram(event.target.value); setPage(1); }}><option value="">All programs</option>{programs.map(value => <option key={value}>{value}</option>)}</select></label>
     </div>
     {error ? <p role="alert">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>Retry</button></p> : loading || (surveyId && !report) ? (
       <ContentSkeleton variant="cards" count={4} label="Loading questionnaire response rates" />
     ) : !surveyId ? <p>Choose a questionnaire to view its response rate.</p> : <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Target alumni', total.target], ['Submitted', total.submitted], ['Not submitted', total.target - total.submitted], ['Response rate', rate(total)]].map(([label, value]) => <div key={label} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700"><p className="text-xs text-zinc-500">{label}</p><strong className="mt-1 block text-2xl tabular-nums">{value}</strong></div>)}</div>
-      {!rows.length ? <TableEmptyState>This questionnaire has no recipients matching the selected filters. Manage recipients on <Link className="text-emerald-600 underline" to="/admin/surveys">Tracer Study</Link> to establish the questionnaire audience.</TableEmptyState> : <>
+      <AdminSummaryCards items={[
+        { label: 'Target alumni', value: total.target },
+        { label: 'Submitted', value: total.submitted },
+        { label: 'Not submitted', value: total.target - total.submitted },
+        { label: 'Response rate', value: rate(total, true) },
+      ]} />
+      {!rows.length ? <TableEmptyState>This questionnaire has no recipients matching the selected filters. Manage recipients on <Link className="text-emerald-600 underline" to="/admin/surveys">General Survey</Link> to establish the questionnaire audience.</TableEmptyState> : <>
         <ResponseRateChart rows={rows} />
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Response rates by graduation academic year</caption><thead><tr>{['Academic year', 'Target alumni', 'Submitted', 'Not submitted', 'Response rate'].map(label => <th className="whitespace-nowrap p-3" scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{rows.slice((currentPage - 1) * perPage, currentPage * perPage).map(row => <tr className="border-t border-zinc-200 dark:border-zinc-700" key={row.year}><th scope="row" className="p-3 font-medium">{row.year}</th><td className="p-3">{row.target}</td><td className="p-3">{row.submitted}</td><td className="p-3">{row.target - row.submitted}</td><td className="min-w-40 p-3"><div className="flex items-center gap-3">{row.target > 0 && <progress className="w-24 accent-emerald-600" aria-label={`${row.year} response rate`} max={row.target} value={row.submitted} />}<strong>{rate(row)}</strong></div></td></tr>)}</tbody></table></div>
         <DataPagination page={currentPage} totalPages={pages} onPageChange={setPage} perPage={perPage} onPerPageChange={value => { setPerPage(value); setPage(1); }} totalItems={rows.length} itemLabel="academic years" />

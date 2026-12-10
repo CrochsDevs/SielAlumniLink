@@ -1,6 +1,7 @@
 export const CLSU_PROGRAM_GROUPS = [
   {
     college: "College of Agriculture",
+    programCodes: ["BSA", "BSAb"],
     programs: [
       "Bachelor of Science in Agriculture",
       "Bachelor of Science in Agribusiness",
@@ -8,6 +9,7 @@ export const CLSU_PROGRAM_GROUPS = [
   },
   {
     college: "College of Arts and Social Sciences",
+    programCodes: ["BAFil", "BALit", "BASS", "BSDC", "BSPsych", "BAIS"],
     programs: [
       "Bachelor of Science in Development Communication",
       "Bachelor of Science in Psychology",
@@ -19,6 +21,7 @@ export const CLSU_PROGRAM_GROUPS = [
   },
   {
     college: "College of Business and Accountancy",
+    programCodes: ["BSAc", "BSBA", "BSEntrep", "BSMA"],
     programs: [
       "Bachelor of Science in Accountancy",
       "Bachelor of Science in Business Administration - Marketing Mngt",
@@ -30,6 +33,7 @@ export const CLSU_PROGRAM_GROUPS = [
   },
   {
     college: "College of Education",
+    programCodes: ["BCAEd", "BECEd", "BEEd", "BPEd", "BSEd", "BTLEd"],
     programs: [
       "Bachelor of Physical Education",
       "Bachelor of Secondary Education - Math",
@@ -47,6 +51,7 @@ export const CLSU_PROGRAM_GROUPS = [
   },
   {
     college: "College of Engineering",
+    programCodes: ["BSABE", "BSCE", "BSIT", "IT"],
     programs: [
       "Bachelor of Science in Agricultural and Biosystems Engineering",
       "Bachelor of Science in Civil Engineering",
@@ -55,22 +60,27 @@ export const CLSU_PROGRAM_GROUPS = [
   },
   {
     college: "College of Fisheries",
+    programCodes: ["BSF"],
     programs: ["Bachelor of Science in Fisheries"],
   },
   {
     college: "College of Home Science and Industry",
+    programCodes: ["BSFT", "BSFTT", "BSHM", "BSTM"],
     programs: [
       "Bachelor of Science in Food Technology",
+      "Bachelor of Science in Fashion and Textile Technology",
       "Bachelor of Science in Hospitality Management",
       "Bachelor of Science in Tourism Management",
     ],
   },
   {
     college: "College of Veterinary Science and Medicine",
+    programCodes: ["DVM"],
     programs: ["Doctor of Veterinary Medicine"],
   },
   {
     college: "College of Science",
+    programCodes: ["BSBio", "BSChem", "BSES", "BSMath", "BSMet", "BSStat"],
     programs: [
       "Bachelor of Science in Chemistry",
       "Bachelor of Science in Meteorology",
@@ -89,3 +99,22 @@ export const CLSU_PROGRAM_GROUPS = [
 export const CLSU_PROGRAMS = CLSU_PROGRAM_GROUPS.flatMap(
   (group) => group.programs,
 );
+
+const unmappedCollege = 'Other / unmapped programs';
+const programKey = program => String(program || '').toLowerCase().trim()
+  .split(/\s+[-–—]\s*|\s*\(|\s+major in\s+/, 1)[0].trim()
+  .replace(/^bs (?:in )?/, 'bachelor of science in ')
+  .replace(/^ba (?:in )?/, 'bachelor of arts in ')
+  .replace(/\s+/g, ' ');
+const collegeByProgram = new Map(CLSU_PROGRAM_GROUPS.flatMap(({ college, programs, programCodes }) =>
+  [...programs, ...programCodes].map(program => [programKey(program), college])));
+const clsuColleges = CLSU_PROGRAM_GROUPS.map(group => group.college).sort();
+
+export const collegeForProgram = program => collegeByProgram.get(programKey(program)) || unmappedCollege;
+
+export function collegeFilterOptions(programs, selectedCollege) {
+  if (selectedCollege === unmappedCollege || programs.some(program => collegeForProgram(program) === unmappedCollege)) {
+    return [...clsuColleges, unmappedCollege];
+  }
+  return clsuColleges;
+}

@@ -1,3 +1,7 @@
+import { employmentAddress, validateStudyDetails, validateUnemploymentDetails } from '../employment/employment.policy.js';
+import { formatEmploymentAddress } from '../../../Shared/employment-address.js';
+import { formatStudyProgram } from '../../../Shared/study-program.js';
+
 export const JOB_ALIGNMENTS = ['directly_related', 'partly_related', 'unrelated', 'unsure'];
 export const ALIGNMENT_LABELS = { directly_related: 'Directly related', partly_related: 'Partly related', unrelated: 'Unrelated', unsure: 'Not sure', not_reported: 'Not reported', not_applicable: 'Not applicable' };
 const working = status => ['Employed', 'Self-employed'].includes(status);
@@ -21,8 +25,36 @@ export function validateTracerResponse(body, now = new Date()) {
   if (!['Employed', 'Self-employed', 'Unemployed', 'Studying'].includes(status)) bad('Invalid employment status');
   const hasWork = working(status);
   const hasDetails = hasWork || status === 'Studying';
-  const data = { batch, program, status, company: hasDetails ? read('company', 200, hasWork) : '', position: hasDetails ? read('position', 200, hasWork) : '', location: hasDetails ? read('location') : '', salaryRange: hasWork ? read('salaryRange') : '', employmentDate: null, jobAlignment: '', alignmentExplanation: '' };
+  const hasStudyDetails = status === 'Studying' && body.studyLevel !== undefined;
+  const hasAddress = hasDetails && body.address !== undefined;
+  const data = {
+    batch, program, status,
+    company: hasDetails ? read('company', 200, hasWork) : '',
+    position: hasDetails && !hasStudyDetails ? read('position', 200, hasWork) : '',
+    location: hasDetails && !hasAddress ? read('location') : '',
+    salaryRange: hasWork ? read('salaryRange') : '',
+    employmentDate: null, jobAlignment: '', alignmentExplanation: '', address: null, industry: '',
+    studyLevel: '', studyCourse: '', studyStartMonth: '', expectedCompletionMonth: '', unemployedSince: '', jobPreference: '',
+  };
+  if (hasAddress) {
+    data.address = employmentAddress(body.address);
+    data.location = formatEmploymentAddress(data.address);
+  }
+  if (hasStudyDetails) {
+    const study = validateStudyDetails({ ...body, studySchool: data.company }, now);
+    data.studyLevel = study.studyLevel;
+    data.studyCourse = study.studyCourse;
+    data.studyStartMonth = study.startDate;
+    data.expectedCompletionMonth = study.expectedCompletionMonth;
+    data.position = formatStudyProgram(study.studyLevel, study.studyCourse);
+  }
+  if (status === 'Unemployed') {
+    const unemployment = validateUnemploymentDetails(body, now);
+    data.unemployedSince = unemployment.startDate;
+    data.jobPreference = unemployment.jobPreference;
+  }
   if (hasWork) {
+    data.industry = read('industry');
     data.jobAlignment = read('jobAlignment', 30, true);
     if (!JOB_ALIGNMENTS.includes(data.jobAlignment)) bad('Please choose how your current work relates to your graduation program');
     data.alignmentExplanation = read('alignmentExplanation', 1000, true);

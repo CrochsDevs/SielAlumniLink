@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
 import { buildTracerPeriodReport, tracerPeriod, validateTracerPeriod } from './tracer.period-report.js';
+import { recordEmploymentUpdate } from '../employment/employment.policy.js';
 
 test('tracing periods use Manila quarter and year boundaries', () => {
   assert.deepEqual(tracerPeriod('2026-03-31T15:59:59Z'), { year: 2026, quarter: 1 });
@@ -59,4 +60,39 @@ test('year and quarter validation rejects malformed filters', () => {
     { quarter: '0' }, { quarter: '5' }, { quarter: ['1'] }, { quarter: {} }]) {
     assert.throws(() => validateTracerPeriod(filters), error => error.status === 400);
   }
+});
+
+test('newer My Employment saves supply current details while the selected quarter keeps the survey response', () => {
+  const response = { _id: 'tracer', authId: 'alumni', batch: '2025', program: 'Information Technology',
+    status: 'Employed', company: 'Previous employer', position: 'Developer', salaryRange: 'Previous salary',
+    jobAlignment: 'directly_related', alignmentExplanation: 'Old duties', updatedAt: '2026-12-04T03:40:00Z' };
+  const profile = recordEmploymentUpdate({}, {
+    employmentStatus: 'Studying', studySchool: 'Central Luzon State University', studyLevel: 'masters', studyCourse: 'Information Technology',
+    studyStartMonth: '2026-12', studyExpectedCompletionMonth: '2028-06', schoolAddress: { country: 'JP' },
+  }, new Date('2026-12-04T03:46:00Z'));
+  const document = { ...response, _tracerProfile: [profile] };
+  const [latest] = buildTracerPeriodReport([document]).responses;
+  assert.equal(latest.status, 'Employed');
+  assert.equal(latest.currentEmployment.status, 'Studying');
+  assert.equal(latest.currentEmployment.company, 'Central Luzon State University');
+  assert.match(latest.currentEmployment.position, /Information Technology$/);
+  assert.equal(latest.currentEmployment.expectedCompletionMonth, '2028-06');
+  assert.equal(latest.currentEmployment.location, 'Japan');
+  assert.equal(latest.currentEmployment.salaryRange, '');
+  assert.equal(latest.currentEmployment.alignmentExplanation, '');
+  assert.equal(latest._tracerProfile, undefined);
+  assert.equal(buildTracerPeriodReport([document], { quarter: '4' }).responses[0].currentEmployment, undefined);
+  assert.equal(buildTracerPeriodReport([{ ...document, updatedAt: '2026-12-04T03:50:00Z' }]).responses[0].currentEmployment, undefined);
+});
+
+test('all periods sort by the latest employment update across both forms', () => {
+  const documents = [
+    { _id: 'older-tracer', authId: 'a', status: 'Employed', updatedAt: '2026-12-04T03:30:00Z', _tracerProfile: [
+      { employmentStatus: 'Studying', employmentUpdatedAt: new Date('2026-12-04T03:55:00Z') },
+    ] },
+    { _id: 'newer-tracer', authId: 'b', status: 'Employed', updatedAt: '2026-12-04T03:50:00Z' },
+    { _id: 'middle-tracer', authId: 'c', status: 'Unemployed', updatedAt: '2026-12-04T03:40:00Z' },
+  ];
+  assert.deepEqual(buildTracerPeriodReport(documents).responses.map(row => row.authId), ['a', 'b', 'c']);
+  assert.deepEqual(buildTracerPeriodReport(documents, { quarter: '4' }).responses.map(row => row.authId), ['b', 'c', 'a']);
 });

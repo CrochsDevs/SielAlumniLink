@@ -96,7 +96,7 @@ const AlumniSurveyAnswer = () => {
       <div className="lg:pl-64">
         <AlumniTopbar
           user={user}
-          title="Tracer Study"
+          title="General Survey"
           onMenuClick={() => setSidebarOpen(true)}
         />
 
@@ -107,11 +107,11 @@ const AlumniSurveyAnswer = () => {
             className="mb-3 flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400 transition hover:text-brand"
           >
             <ArrowLeft className="h-4 w-4" />
-            All tracer studies
+            All surveys
           </button>
 
           {loading ? (
-            <ContentSkeleton variant="form" count={1} label="Loading tracer study..." />
+            <ContentSkeleton variant="form" count={1} label="Loading survey..." />
           ) : !survey ? (
             <p className="rounded-3xl border border-brand/10 bg-white dark:bg-zinc-900 p-8 text-center text-[13px] text-zinc-500 dark:text-zinc-400 shadow-sm">
               Tracer study not found.

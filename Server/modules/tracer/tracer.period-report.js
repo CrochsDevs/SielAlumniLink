@@ -1,3 +1,5 @@
+import { currentEmploymentForTracer } from '../employment/employment.tracer.js';
+
 const invalid = message => { throw Object.assign(new Error(message), { status: 400 }); };
 
 export function validateTracerPeriod(filters = {}) {
@@ -14,8 +16,9 @@ export function tracerPeriod(value) {
   return { year: local.getUTCFullYear(), quarter: Math.floor(local.getUTCMonth() / 3) + 1 };
 }
 
-const fields = ['batch', 'program', 'status', 'company', 'position', 'salaryRange', 'employmentDate',
-  'location', 'jobAlignment', 'alignmentExplanation'];
+export const TRACER_SNAPSHOT_FIELDS = ['batch', 'program', 'status', 'company', 'position', 'salaryRange', 'employmentDate',
+  'location', 'jobAlignment', 'alignmentExplanation', 'address', 'industry', 'studyLevel', 'studyCourse', 'studyStartMonth',
+  'expectedCompletionMonth', 'unemployedSince', 'jobPreference'];
 
 export function buildTracerPeriodReport(documents, filters = {}) {
   const { year, quarter } = validateTracerPeriod(filters);
@@ -32,8 +35,8 @@ export function buildTracerPeriodReport(documents, filters = {}) {
       const time = period ? new Date(recordedAt).getTime() : -Infinity;
       const key = String(document.authId), previous = latest.get(key);
       if (previous && (previous.time > time || (previous.time === time && String(previous.row._id) > String(document._id)))) continue;
-      const row = Object.fromEntries(fields.map(field => [field, snapshot[field] ?? (['batch', 'program'].includes(field) ? document[field] : '') ?? '']));
-      latest.set(key, { time, row: {
+      const row = Object.fromEntries(TRACER_SNAPSHOT_FIELDS.map(field => [field, snapshot[field] ?? (['batch', 'program'].includes(field) ? document[field] : '') ?? '']));
+      latest.set(key, { time, profile: document._tracerProfile?.[0], row: {
         ...row, _id: document._id, authId: document.authId, email: snapshot.email || document.email || '',
         name: typeof document._tracerName === 'string' ? document._tracerName : '',
         profilePicture: typeof document._tracerPicture === 'string' ? document._tracerPicture : null,
@@ -42,6 +45,16 @@ export function buildTracerPeriodReport(documents, filters = {}) {
       } });
     }
   }
-  return { responses: [...latest.values()].sort((a, b) => (b.time - a.time) || String(b.row._id).localeCompare(String(a.row._id))).map(value => value.row),
-    periods: { year, quarter, years: [...years].sort((a, b) => b - a), timezone: 'Asia/Manila' } };
+  const showCurrentEmployment = year === 'all' && quarter === 'all';
+  const responses = [...latest.values()]
+    .map(({ row, profile, time }) => {
+      const currentEmployment = showCurrentEmployment && currentEmploymentForTracer(profile, row);
+      return currentEmployment
+        ? { row: { ...row, currentEmployment }, time: new Date(currentEmployment.employmentUpdatedAt).getTime() }
+        : { row, time };
+    })
+    .sort((a, b) => (b.time - a.time) || String(b.row._id).localeCompare(String(a.row._id)))
+    .map(({ row }) => row);
+  return { responses,
+    periods: { year, quarter, years: [...years].sort((a, b) => b - a), timezone: 'Asia/Manila', includesCurrentEmployment: showCurrentEmployment } };
 }

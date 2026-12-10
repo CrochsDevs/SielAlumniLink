@@ -21,28 +21,27 @@ import {
 } from "lucide-react";
 import DataPagination from "../ui/data-pagination";
 import ProfileAvatar from "../profile/ProfileAvatar";
+import EmploymentHistoryDetails from "./EmploymentHistoryDetails";
+import { TracerDetailsButton, TracerDetailsDialog, TracerStatusBadge } from "./TracerRecordUI";
+import { TRACER_COLUMN_WIDTH } from "./tracerColumnWidths";
+import { collegeFilterOptions, collegeForProgram } from "../../data/clsuPrograms";
 import ColumnFilter from "../ui/ColumnFilter";
 import { filterOptions, manilaDate, matchesTextFilter } from "../../utils/tableFilters";
 import api from "../../utils/axios";
+import { employmentOrganizationName } from "../../../../Shared/employment-organization.js";
+import { isWorking, matchesEmploymentRole } from "../../../../Shared/employment-history.js";
 import { useSearchParams } from "react-router-dom";
 import {
   TRACER_STATUS_DETAILS,
   normalizeTracerDetails,
   formatTracerStartMonth,
+  jobAlignmentLabel,
 } from "../../utils/tracerStudy";
 
-const STATUS_STYLE = {
-  Employed:
-    "bg-brand/10 text-brand ring-emerald-200/60 dark:bg-zinc-800 dark:text-brand dark:ring-brand",
-  "Self-employed":
-    "bg-blue-50 text-blue-600 ring-blue-200/60 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-800",
-  Unemployed:
-    "bg-red-50 text-red-600 ring-red-200/60 dark:bg-red-950 dark:text-red-300 dark:ring-red-800",
-  Studying:
-    "bg-amber-50 text-amber-700 ring-amber-200/60 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-800",
-};
-
 const FILTERS = ["all", "Employed", "Self-employed", "Unemployed", "Studying"];
+const tracerFilterLabel = "min-w-0 text-xs font-semibold text-zinc-600 dark:text-zinc-300";
+const tracerFilterSelect = "mt-1.5 block h-10 w-full min-w-0 rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100";
+const programLabel = row => row.program?.trim() || "Program not reported";
 const QUARTERS = [['1', 'Q1 · Jan–Mar'], ['2', 'Q2 · Apr–Jun'], ['3', 'Q3 · Jul–Sep'], ['4', 'Q4 · Oct–Dec']];
 const responsePeriod = row => {
   if (row.tracingYear && row.tracingQuarter) return { year: Number(row.tracingYear), quarter: Number(row.tracingQuarter) };
@@ -53,47 +52,96 @@ const responsePeriod = row => {
   return { year: local.getUTCFullYear(), quarter: Math.floor(local.getUTCMonth() / 3) + 1 };
 };
 
-const formatDate = (value) =>
+const formatDate = (value, includeTime = false) =>
   value
     ? new Date(value).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
+        ...(includeTime && { hour: "numeric", minute: "2-digit" }),
+        timeZone: "Asia/Manila",
       })
     : "—";
 
 const TABLE_COLUMNS = [
   ["Graduate", 280],
   ["Batch", 120],
-  ["Tracing Period", 180],
+  ["Tracing Period", TRACER_COLUMN_WIDTH.period],
   ["Program", 340],
-  ["Status", 150],
-  ["Company / Business / School", 260],
-  ["Job / Business / Course", 260],
-  ["Salary / Income", 180],
-  ["Start Month", 180],
-  ["Location", 260],
-  ["Responded", 190],
-  ["Updated", 190],
+  ["Status", TRACER_COLUMN_WIDTH.status],
+  ["Company / Business / School", TRACER_COLUMN_WIDTH.organization],
+  ["Job / Business / Course", TRACER_COLUMN_WIDTH.position],
+  ["Salary / Income", TRACER_COLUMN_WIDTH.income],
+  ["Employment Sector", TRACER_COLUMN_WIDTH.sector],
+  ["Start Month", TRACER_COLUMN_WIDTH.month],
+  ["Expected Completion", TRACER_COLUMN_WIDTH.expectedCompletion],
+  ["Location", TRACER_COLUMN_WIDTH.location],
+  ["Job or Industry Sought", 240],
+  ["Program–Job Alignment", TRACER_COLUMN_WIDTH.alignment],
+  ["Main Duties and Program Relationship", TRACER_COLUMN_WIDTH.duties],
+  ["Responded", TRACER_COLUMN_WIDTH.date],
+  ["Updated", TRACER_COLUMN_WIDTH.date],
+  ["Actions", TRACER_COLUMN_WIDTH.actions],
 ];
 const TABLE_WIDTH = TABLE_COLUMNS.reduce(
   (total, [, width]) => total + width,
   0,
 );
 
+const startField = response => response.status === "Studying" ? "studyStartMonth" : response.status === "Unemployed" ? "unemployedSince" : "employmentDate";
+const monthFields = new Set(["employmentDate", "studyStartMonth", "expectedCompletionMonth", "unemployedSince"]);
+const updateTime = row => Date.parse(row.employmentUpdatedAt || row.updatedAt || row.respondedAt) || 0;
+
+function mergeEmploymentReport(rows, alumni) {
+  const byAccount = new Map(alumni.filter(person => person.authId).map(person => [String(person.authId), person]));
+  return rows.map(row => {
+    const person = byAccount.get(String(row.authId));
+    const status = person?.employmentStatus;
+    if (!person?.employmentUpdatedAt || !FILTERS.includes(status)) return row;
+    const time = Date.parse(person.employmentUpdatedAt);
+    if (!Number.isFinite(time) || time < updateTime(row) || (time === updateTime(row) && status === row.status)) return row;
+
+    const study = status === "Studying" ? person.studies : null;
+    const working = isWorking(status);
+    const sameJob = working && status === row.status &&
+      matchesEmploymentRole({ company: person.currentCompany, position: person.position }, row.company, row.position) &&
+      (!row.employmentDate || String(row.employmentDate).slice(0, 7) === person.startDate);
+    return {
+      ...row, status, employmentUpdatedAt: person.employmentUpdatedAt,
+      company: working ? person.currentCompany : study?.school || "",
+      position: working ? person.position : study?.program || "",
+      industry: working ? person.industry : "",
+      location: working ? person.location : study?.location || "",
+      employmentDate: working ? person.startDate : "",
+      studyStartMonth: study?.startDate || "",
+      expectedCompletionMonth: study?.expectedCompletionMonth || "",
+      unemployedSince: "", jobPreference: "",
+      salaryRange: sameJob ? row.salaryRange : "",
+      jobAlignment: sameJob ? row.jobAlignment : "",
+      alignmentExplanation: sameJob ? row.alignmentExplanation : "",
+    };
+  }).sort((a, b) => updateTime(b) - updateTime(a));
+}
+
+function detailValue(response, field) {
+  const value = response[field];
+  if (monthFields.has(field)) return formatTracerStartMonth(value);
+  if (field === "company") return employmentOrganizationName(value);
+  if (field === "jobAlignment" && value) return jobAlignmentLabel(value);
+  return value;
+}
+
 function TracerDetailCell({ response, field }) {
-  const label = TRACER_STATUS_DETAILS[response.status]?.[field];
-  const value =
-    field === "employmentDate"
-      ? formatTracerStartMonth(response[field])
-      : response[field];
+  const detail = field === "employmentDate" ? startField(response) : field;
+  const label = TRACER_STATUS_DETAILS[response.status]?.[detail];
+  const value = detailValue(response, detail);
   return (
     <td
-      title={label || "Not applicable"}
-      className="break-words px-4 py-4 leading-relaxed text-zinc-600 dark:text-zinc-300"
+      title={label && value ? value : label || "Not applicable"}
+      className="px-4 py-4 text-zinc-600 dark:text-zinc-300"
     >
       {label ? (
-        value || (
+        value ? <span className="line-clamp-2 break-words leading-5">{value}</span> : (
           <span className="text-zinc-400 dark:text-zinc-500">Not provided</span>
         )
       ) : (
@@ -101,6 +149,26 @@ function TracerDetailCell({ response, field }) {
       )}
     </td>
   );
+}
+
+function TracerResponseDetails({ response, onClose }) {
+  const name = response.name || response.email || "Graduate";
+  const period = responsePeriod(response);
+  const labels = TRACER_STATUS_DETAILS[response.status] || {};
+  const detailFields = fields => fields.filter(key => labels[key]).map(key =>
+    [labels[key], detailValue(response, key), key === "alignmentExplanation" ? "paragraph" : undefined]);
+  const detailHeading = { Studying: "Current studies", Unemployed: "Job search", "Self-employed": "Business details" }[response.status] || "Employment details";
+  const sections = [
+    ["Graduate information", [["Email", response.email], ["Batch", response.batch], ["Program", response.program, "wide"]]],
+    [detailHeading, [
+      ...detailFields(["company", "position", "industry", "salaryRange", startField(response), "expectedCompletionMonth", "location", "jobPreference"]),
+      ...(response.employmentUpdatedAt ? [["Employment updated", formatDate(response.employmentUpdatedAt)]] : []),
+    ]],
+    ["Work and program", detailFields(["jobAlignment", "alignmentExplanation"])],
+    ["Submission", [["Responded", formatDate(response.respondedAt)], ["Tracer updated", formatDate(response.updatedAt)], ["Tracing period", period && `${period.year} Q${period.quarter}`]]],
+  ];
+  return <TracerDetailsDialog title={response.employmentUpdatedAt ? "Current employment details" : "Tracer response details"}
+    name={name} status={response.status} sections={sections} onClose={onClose} />;
 }
 
 const RESPONSE_COLUMNS = TABLE_COLUMNS.map(([header, width], index) => ({
@@ -113,10 +181,16 @@ const RESPONSE_COLUMNS = TABLE_COLUMNS.map(([header, width], index) => ({
     "company",
     "position",
     "salaryRange",
+    "industry",
     "employmentDate",
+    "expectedCompletionMonth",
     "location",
+    "jobPreference",
+    "jobAlignment",
+    "alignmentExplanation",
     "respondedAt",
     "updatedAt",
+    "actions",
   ][index],
   header,
   size: width,
@@ -129,11 +203,16 @@ export default function TracerResponses() {
   const [searchParams, setSearchParams] = useSearchParams();
   const yearFilter = searchParams.get('year') || 'all';
   const quarterFilter = searchParams.get('quarter') || 'all';
+  const showCurrentEmployment = yearFilter === 'all' && quarterFilter === 'all';
   const [years, setYears] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [responses, setResponses] = useState([]);
+  const [historyPerson, setHistoryPerson] = useState(null);
+  const [selectedResponse, setSelectedResponse] = useState(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [college, setCollege] = useState("");
+  const [program, setProgram] = useState("");
   const [columnFilters, setColumnFilters] = useState({});
   const changeColumn = (key, value) => { setColumnFilters(previous => ({ ...previous, [key]: value })); setPage(1); };
   const [statusFilter, setStatusFilter] = useState("all");
@@ -150,47 +229,70 @@ export default function TracerResponses() {
   const periodLabel = `${yearFilter === 'all' ? 'All tracing years' : yearFilter} · ${quarterFilter === 'all' ? 'All quarters' : `Q${quarterFilter}`}`;
 
   useEffect(() => {
-    let cancelled = false;
-    // Clear records from the previous tracing period while its replacement loads.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    const controller = new AbortController();
+    let pending = false;
     setLoading(true);
     setResponses([]);
     setLoadError('');
-    api
-      .get("/tracer", { params: { year: yearFilter, quarter: quarterFilter } })
-      .then((tracerRes) => {
-        if (cancelled) return;
-        const rows = (tracerRes.data.data || []).map(normalizeTracerDetails);
-        setResponses(rows);
-        setYears(tracerRes.data.periods?.years || [...new Set(rows.map(row => responsePeriod(row)?.year).filter(Boolean))]);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setLoadError(err.response?.data?.message || 'Failed to load tracer responses');
-        toast.error("Error", {
-          description:
-            err.response?.data?.message || "Failed to load tracer responses",
-        });
-      })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [yearFilter, quarterFilter]);
+    const load = async (initial = false) => {
+      if (pending || controller.signal.aborted) return;
+      pending = true;
+      try {
+        const { data } = await api.get("/tracer", { params: { year: yearFilter, quarter: quarterFilter }, signal: controller.signal });
+        let rows = (data.data || []).map(row => showCurrentEmployment && row.currentEmployment ? { ...row, ...row.currentEmployment } : row);
+        if (showCurrentEmployment && rows.length && !data.periods?.includesCurrentEmployment) {
+          const report = await api.get("/employment/reports", { signal: controller.signal });
+          rows = mergeEmploymentReport(rows, report.data.data?.alumni || []);
+        }
+        if (controller.signal.aborted) return;
+        setResponses(rows.map(normalizeTracerDetails));
+        setYears(data.periods?.years || [...new Set(rows.map(row => responsePeriod(row)?.year).filter(Boolean))]);
+        setLoadError('');
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        const message = err.response?.data?.message || "Unable to refresh Tracer responses and employment status.";
+        setLoadError(message);
+        if (initial) toast.error("Error", { description: message });
+      } finally {
+        pending = false;
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    void load(true);
+    const refresh = () => { if (document.visibilityState === "visible") void load(); };
+    const timer = showCurrentEmployment ? window.setInterval(refresh, 15000) : undefined;
+    if (showCurrentEmployment) window.addEventListener("focus", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [yearFilter, quarterFilter, showCurrentEmployment]);
+
+  const colleges = collegeFilterOptions(responses.map(row => row.program), college);
+  const collegeRows = college ? responses.filter(row => collegeForProgram(row.program) === college) : responses;
+  const programs = [...new Set([...collegeRows.map(programLabel), program].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const academicRows = program ? collegeRows.filter(row => programLabel(row) === program) : collegeRows;
+  const changeProgram = (value) => {
+    setProgram(value);
+    changeColumn("program", "");
+  };
 
   const counts = useMemo(() => {
-    const employed = responses.filter(
+    const employed = academicRows.filter(
       (r) => r.status === "Employed" || r.status === "Self-employed",
     ).length;
     return {
-      total: responses.length,
+      total: academicRows.length,
       employed,
-      rate: responses.length
-        ? Math.round((employed / responses.length) * 100)
+      rate: academicRows.length
+        ? Math.round((employed / academicRows.length) * 100)
         : 0,
-      batches: new Set(responses.map((r) => r.batch)).size,
+      batches: new Set(academicRows.map((r) => r.batch)).size,
     };
-  }, [responses]);
+  }, [academicRows]);
 
-  const filtered = responses.filter((r) => {
+  const filtered = academicRows.filter((r) => {
     const matchesQuery = [
       r.name,
       r.email,
@@ -198,8 +300,13 @@ export default function TracerResponses() {
       r.program,
       r.status,
       r.company,
+      employmentOrganizationName(r.company),
       r.position,
       r.location,
+      r.industry,
+      r.jobPreference,
+      r.jobAlignment && jobAlignmentLabel(r.jobAlignment),
+      r.alignmentExplanation,
     ].some((value) =>
       String(value || "")
         .toLowerCase()
@@ -207,14 +314,14 @@ export default function TracerResponses() {
     );
     const matchesStatus = statusFilter === "all" || r.status === statusFilter;
     const period = responsePeriod(r);
-    const values = { ...r, email: [r.name, r.email], tracingYear: period ? `${period.year} Q${period.quarter}` : 'Unknown period',
-      employmentDate: manilaDate(r.employmentDate).slice(0, 7), respondedAt: manilaDate(r.respondedAt), updatedAt: manilaDate(r.updatedAt) };
+    const values = { ...r, company: [r.company, employmentOrganizationName(r.company)], jobAlignment: r.jobAlignment ? jobAlignmentLabel(r.jobAlignment) : '', email: [r.name, r.email], tracingYear: period ? `${period.year} Q${period.quarter}` : 'Unknown period',
+      employmentDate: manilaDate(r[startField(r)]).slice(0, 7), respondedAt: manilaDate(r.respondedAt), updatedAt: manilaDate(r.employmentUpdatedAt || r.updatedAt) };
     return matchesQuery && matchesStatus && Object.entries(columnFilters).every(([key, value]) =>
-      !value || (['batch', 'program', 'status', 'tracingYear', 'employmentDate', 'respondedAt', 'updatedAt'].includes(key)
+      !value || (['batch', 'program', 'status', 'tracingYear', 'employmentDate', 'expectedCompletionMonth', 'respondedAt', 'updatedAt'].includes(key)
         ? String(values[key] ?? '') === value : matchesTextFilter(values[key], value)));
   });
   const columnOptions = {
-    batch: filterOptions(responses.map(row => row.batch)), program: filterOptions(responses.map(row => row.program)),
+    batch: filterOptions(academicRows.map(row => row.batch)), program: filterOptions(academicRows.map(row => row.program)),
     status: FILTERS.filter(value => value !== 'all').map(value => ({ value, label: value })),
     tracingYear: filterOptions(responses.map(row => { const period = responsePeriod(row); return period ? `${period.year} Q${period.quarter}` : 'Unknown period'; })),
   };
@@ -260,8 +367,13 @@ export default function TracerResponses() {
       "Company / Business / School",
       "Job Title / Line of Work / Current Course",
       "Salary / Monthly Income Range",
-      "Employment / Business Start Month",
+      "Employment Sector",
+      "Employment / Study Start or Unemployed Since",
+      "Expected Study Completion",
       "Work / Business / School Location",
+      "Job or Industry Sought",
+      "Program–Job Alignment",
+      "Main Duties and Program Relationship",
       "Responded",
       "Last Updated",
     ];
@@ -273,18 +385,24 @@ export default function TracerResponses() {
       responsePeriod(r) ? `Q${responsePeriod(r).quarter}` : '',
       r.program || "",
       r.status || "",
-      r.company || "",
+      employmentOrganizationName(r.company) || "",
       r.position || "",
       r.salaryRange || "",
-      formatTracerStartMonth(r.employmentDate),
+      r.industry || "",
+      formatTracerStartMonth(r[startField(r)]),
+      formatTracerStartMonth(r.expectedCompletionMonth),
       r.location || "",
+      r.jobPreference || "",
+      r.jobAlignment ? jobAlignmentLabel(r.jobAlignment) : "",
+      r.alignmentExplanation || "",
       r.respondedAt ? new Date(r.respondedAt).toLocaleDateString("en-US") : "",
-      r.updatedAt ? new Date(r.updatedAt).toLocaleDateString("en-US") : "",
+      r.employmentUpdatedAt || r.updatedAt ? formatDate(r.employmentUpdatedAt || r.updatedAt) : "",
     ]);
     const csv = [headers, ...rows]
-      .map((row) =>
-        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
-      )
+      .map(row => row.map(cell => {
+        const value = String(cell);
+        return `"${(/^[=+@\-\t\r]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`;
+      }).join(","))
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -302,8 +420,9 @@ export default function TracerResponses() {
           Tracer responses
         </h2>
         <p className="mt-1 text-xs leading-6 text-zinc-500 dark:text-zinc-400">
-          Graduate survey submissions and employment outcomes reported in the
-          Employment Tracer form. Select a tracing year and quarter to review the latest response per user in that period (Philippine time).
+          {showCurrentEmployment
+            ? "Shows the latest employment status for each Tracer respondent. Select a year or quarter to review past Tracer responses."
+            : "Shows the latest Tracer response submitted by each alumnus in the selected period (Philippine time)."}
         </p>
       </div>
 
@@ -332,26 +451,39 @@ export default function TracerResponses() {
           />
         ))}
       </AdminStatGrid>
-      <div aria-label="Tracing period filters" className="admin-panel flex flex-wrap items-end gap-3 p-4">
-        <label className="min-w-[150px] flex-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 sm:flex-none">
+      <div role="group" aria-label="Tracer filters" className="admin-panel grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(8rem,1fr)_minmax(9rem,1fr)_minmax(0,2fr)_minmax(0,2fr)]">
+        <label className={tracerFilterLabel}>
           Tracing year
           <select aria-label="Tracing year" value={yearFilter} onChange={event => changePeriod('year', event.target.value)}
-            className="mt-1.5 block h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+            className={tracerFilterSelect}>
             <option value="all">All years</option>
             {[...new Set([...years, Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Manila' }).format(new Date())),
               ...(yearFilter !== 'all' ? [Number(yearFilter)] : [])])].filter(Number.isFinite).sort((a, b) => b - a)
               .map(year => <option key={year} value={year}>{year}</option>)}
           </select>
         </label>
-        <label className="min-w-[180px] flex-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 sm:flex-none">
+        <label className={tracerFilterLabel}>
           Tracing quarter
           <select aria-label="Tracing quarter" value={quarterFilter} onChange={event => changePeriod('quarter', event.target.value)}
-            className="mt-1.5 block h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+            className={tracerFilterSelect}>
             <option value="all">All quarters</option>
             {QUARTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400 sm:ml-auto">Tracing period, separate from graduation batch.</p>
+        <label className={tracerFilterLabel}>
+          College
+          <select className={tracerFilterSelect} value={college} onChange={event => { setCollege(event.target.value); changeProgram(""); }}>
+            <option value="">All colleges</option>
+            {colleges.map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+        <label className={tracerFilterLabel}>
+          Program / course
+          <select className={tracerFilterSelect} value={program} onChange={event => changeProgram(event.target.value)}>
+            <option value="">All programs</option>
+            {programs.map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
       </div>
       {loadError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{loadError}</p>}
       {/* Table card */}
@@ -399,7 +531,7 @@ export default function TracerResponses() {
         </div>
 
         <p id="tracer-scroll-hint" className="data-table-hint">
-          {filtered.length} responses · {periodLabel} · Scroll horizontally to view all columns.
+          {filtered.length} responses · {periodLabel} · {showCurrentEmployment ? "Latest employment updates first" : "Latest Tracer submissions first"} · Scroll horizontally to view all columns.
           {Object.values(columnFilters).some(Boolean) && <button type="button" onClick={() => { setColumnFilters({}); setPage(1); }} className="ml-3 font-semibold text-brand underline">Clear column filters</button>}
         </p>
         <div
@@ -411,7 +543,7 @@ export default function TracerResponses() {
           className="max-h-[600px] overflow-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary"
         >
           <table
-            className="table-fixed text-left text-[12.5px]"
+            className="tracer-records-table table-fixed text-left text-[12.5px]"
             style={{ width: TABLE_WIDTH }}
           >
             <colgroup>
@@ -440,10 +572,10 @@ export default function TracerResponses() {
                             header.column.columnDef.header,
                             header.getContext(),
                           )}
-                      {!header.isPlaceholder && <ColumnFilter label={`Filter ${header.column.columnDef.header}`}
+                      {!header.isPlaceholder && header.column.id !== "actions" && <ColumnFilter label={`Filter ${header.column.columnDef.header}`}
                         value={columnFilters[header.column.id] || ''} onChange={value => changeColumn(header.column.id, value)}
                         options={columnOptions[header.column.id]}
-                        type={['respondedAt', 'updatedAt'].includes(header.column.id) ? 'date' : header.column.id === 'employmentDate' ? 'month' : 'search'} />}
+                        type={['respondedAt', 'updatedAt'].includes(header.column.id) ? 'date' : ['employmentDate', 'expectedCompletionMonth'].includes(header.column.id) ? 'month' : 'search'} />}
                     </th>
                   ))}
                 </tr>
@@ -459,7 +591,7 @@ export default function TracerResponses() {
                 paged.map((r) => (
                   <tr
                     key={r._id}
-                    className="group border-b border-zinc-100 dark:border-zinc-800 last:border-0 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                    className="group h-24 border-b border-zinc-100 dark:border-zinc-800 last:border-0 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                   >
                     <td className="md:sticky md:left-0 z-10 border-r border-zinc-200 bg-white px-4 py-4 group-hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2.5">
@@ -467,10 +599,21 @@ export default function TracerResponses() {
                           <ProfileAvatar user={r} fallback={r.email || 'U'} />
                         </span>
                         <span className="min-w-0">
-                          <span className="block break-words font-semibold leading-relaxed text-zinc-800 dark:text-zinc-100">
+                          <span title={r.name || r.email} className="block truncate font-semibold leading-5 text-zinc-800 dark:text-zinc-100">
                             {r.name || r.email}
                           </span>
-                          {r.name && <span title={r.email} className="mt-0.5 block truncate text-xs text-zinc-500 dark:text-zinc-400">{r.email}</span>}
+                          {r.name && <span title={r.email} className="mt-0.5 block truncate text-xs leading-4 text-zinc-500 dark:text-zinc-400">{r.email}</span>}
+                          {r.authId && (
+                            <button
+                              type="button"
+                              aria-haspopup="dialog"
+                              aria-label={`View employment history for ${r.name || r.email || "alumni"}`}
+                              onClick={() => setHistoryPerson(r)}
+                              className="mt-1 block max-w-full truncate text-left text-xs font-semibold leading-4 text-brand underline-offset-2 hover:underline focus-visible:outline-brand"
+                            >
+                              View employment history
+                            </button>
+                          )}
                         </span>
                       </div>
                     </td>
@@ -480,22 +623,23 @@ export default function TracerResponses() {
                     <td className="px-4 py-3 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
                       {responsePeriod(r) ? `${responsePeriod(r).year} Q${responsePeriod(r).quarter}` : 'Unknown period'}
                     </td>
-                    <td className="break-words px-4 py-4 leading-relaxed text-zinc-600 dark:text-zinc-300">
-                      {r.program || "—"}
+                    <td title={r.program || undefined} className="px-4 py-4 text-zinc-600 dark:text-zinc-300">
+                      <span className="line-clamp-2 break-words leading-5">{r.program || "—"}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-semibold ring-1 ${STATUS_STYLE[r.status] || "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 ring-zinc-200 dark:ring-zinc-700"}`}
-                      >
-                        {r.status}
-                      </span>
+                      <TracerStatusBadge status={r.status} />
                     </td>
                     {[
                       "company",
                       "position",
                       "salaryRange",
+                      "industry",
                       "employmentDate",
+                      "expectedCompletionMonth",
                       "location",
+                      "jobPreference",
+                      "jobAlignment",
+                      "alignmentExplanation",
                     ].map((field) => (
                       <TracerDetailCell
                         key={field}
@@ -506,8 +650,11 @@ export default function TracerResponses() {
                     <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                       {formatDate(r.respondedAt)}
                     </td>
-                    <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
-                      {formatDate(r.updatedAt)}
+                    <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400">
+                      {formatDate(r.employmentUpdatedAt || r.updatedAt, true)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <TracerDetailsButton label={`View details for ${r.name || r.email || "graduate"}`} onClick={() => setSelectedResponse(r)} />
                     </td>
                   </tr>
                 ))
@@ -549,7 +696,8 @@ export default function TracerResponses() {
           itemLabel="responses"
         />
       </div>
-
+      {historyPerson && <EmploymentHistoryDetails person={historyPerson} onClose={() => setHistoryPerson(null)} />}
+      {selectedResponse && <TracerResponseDetails response={selectedResponse} onClose={() => setSelectedResponse(null)} />}
     </section>
   );
 }

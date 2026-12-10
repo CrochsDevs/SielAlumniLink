@@ -96,7 +96,7 @@ try {
     const employment = page.getByRole('region', { name: 'Alumni employment records', exact: true });
     await verifyHeaders(employment, 5);
     await employment.getByLabel('Filter employment Alumni', { exact: true }).fill('Alice');
-    await employment.getByLabel('Filter employment Company / position', { exact: true }).fill('Developer');
+    await employment.getByLabel('Filter employment Work / studies', { exact: true }).fill('Developer');
     await employment.getByLabel('Filter employment Status', { exact: true }).selectOption('Employed');
     await employment.getByLabel('Filter employment Industry', { exact: true }).selectOption('Technology');
     await employment.getByLabel('Filter employment Employment History', { exact: true }).selectOption('current');

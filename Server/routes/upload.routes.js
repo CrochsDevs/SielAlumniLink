@@ -3,7 +3,8 @@ import express from 'express';
 import multer from 'multer';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { protect } from '../middlewares/auth.middleware.js';
+import { authorize, protect } from '../middlewares/auth.middleware.js';
+import Roles from '../constant/roles.js';
 import cloudUpload, { cloudinary } from '../config/cloudinary.js';
 import { client } from '../config/db.js';
 import { createFeedImageDelete, createFeedImageUpload } from '../modules/feed/feed.images.js';
@@ -18,6 +19,7 @@ const upload = multer({
 
 const PROFILE_FOLDER = 'alumnilink/profiles';
 const COVER_FOLDER = 'alumnilink/covers';
+const ANNOUNCEMENT_FOLDER = 'alumnilink/announcements';
 const ownerId = (user) => String(user._id || user.id);
 
 export function validateExtension(originalName) {
@@ -68,6 +70,7 @@ const handleUpload = (folder) => async (req, res) => {
 
 router.post('/profile', protect, upload.single('image'), handleUpload(PROFILE_FOLDER));
 router.post('/cover', protect, upload.single('image'), handleUpload(COVER_FOLDER));
+router.post('/announcement-image', protect, authorize(Roles.ADMIN), upload.single('image'), handleUpload(ANNOUNCEMENT_FOLDER));
 router.post('/feed-image', protect, upload.single('image'), createFeedImageUpload(client.db('SielAlumni'), async (bytes, options) => { await community.check({ _id: options.folder.split('/').at(-1) }, { type: 'post', text: '', images: imageInput({ buffer: bytes }) }); return cloudUpload(bytes, options); }));
 router.delete('/feed-image/:id', protect, createFeedImageDelete(client.db('SielAlumni'), publicId => cloudinary.uploader.destroy(publicId)));
 

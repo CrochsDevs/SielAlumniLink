@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildAlignmentReport, validateTracerResponse } from './tracer.alignment.js';
+import { buildTracerPeriodReport } from './tracer.period-report.js';
+import { withTracerEmployment } from '../employment/employment.tracer.js';
+import { employmentReport } from '../employment/employment.policy.js';
 
 const now = new Date('2026-10-14T08:00:00Z');
 const response = { batch: '2022', program: 'Bachelor of Science in Information Technology', status: 'Employed', company: 'Example', position: 'Developer', employmentDate: '2025-01', jobAlignment: 'directly_related', alignmentExplanation: 'I build web applications using programming and database skills.' };
@@ -23,6 +26,30 @@ test('all courses and self-employed roles can report alignment; non-working answ
     assert.equal(data.jobAlignment, '');
     assert.equal(data.alignmentExplanation, '');
   }
+});
+
+test('structured study and address answers survive tracer reports and populate employment reports', () => {
+  const address = { country: 'PH', province: 'Nueva Ecija', city: 'Science City of Muñoz' };
+  const study = { ...response, status: 'Studying', company: 'CLSU', studyLevel: 'masters', studyCourse: 'information technology',
+    studyStartMonth: '2025-08', studyExpectedCompletionMonth: '2028-05', address };
+  const validated = validateTracerResponse(study, now);
+  assert.equal(validated.position, 'Master’s in Information Technology');
+  assert.equal(validated.location, 'Science City of Muñoz, Nueva Ecija, Philippines');
+  assert.throws(() => validateTracerResponse({ ...study, studyExpectedCompletionMonth: '2025-07' }, now), { status: 400 });
+  assert.throws(() => validateTracerResponse({ ...study, address: { country: 'PH' } }, now), { status: 400 });
+  const work = validateTracerResponse({ ...response, industry: 'Engineering', address: { ...address, country: 'JP' } }, now);
+  assert.equal(work.location, 'Japan');
+  assert.deepEqual(work.address, { country: 'JP' });
+  const profile = withTracerEmployment({ authId: 'example' }, { ...validated, updatedAt: now });
+  assert.deepEqual(employmentReport([profile]).alumni[0].studies, {
+    school: 'CLSU', program: 'Master’s in Information Technology', startDate: '2025-08', expectedCompletionMonth: '2028-05', location: validated.location,
+  });
+  assert.equal(withTracerEmployment(profile, { ...validated, updatedAt: now }).employmentUpdates.length, 1);
+  const report = buildTracerPeriodReport([{ ...work, authId: 'example', updatedAt: now,
+    responseHistory: [{ ...validated, recordedAt: '2026-08-01' }] }], { quarter: '3' });
+  assert.equal(report.responses[0].expectedCompletionMonth, '2028-05');
+  assert.equal(report.responses[0].industry, '');
+  assert.deepEqual(report.responses[0].address, address);
 });
 
 test('3–5-year report uses observation year, includes boundaries, and counts the latest observation per graduate once', () => {

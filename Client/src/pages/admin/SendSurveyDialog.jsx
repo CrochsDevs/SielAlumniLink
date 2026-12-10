@@ -120,8 +120,8 @@ export default function SendSurveyDialog({ survey, initialAuthId, onClose }) {
 
   return <section className="send-survey-page-panel" aria-label="Tracer study recipients">
     <div className="send-survey-body">
-      <label className="send-survey-field">Tracer study<select value={surveyId} disabled={busy || loading || !!survey} onChange={event => { setSurveyId(event.target.value); setStatuses({}); setStatusLoading(!!event.target.value); setProgress(null); setSelected(new Set(initialAuthId ? [String(initialAuthId)] : [])); setResend(false); }}><option value="">Choose an active tracer study</option>{surveys.map(form => <option key={form._id} value={form._id}>{form.title}</option>)}</select></label>
-      {!loading && !surveys.length && <p>No active tracer studies. Publish a study first.</p>}
+      <label className="send-survey-field">Tracer study<select value={surveyId} disabled={busy || loading || !!survey} onChange={event => { setSurveyId(event.target.value); setStatuses({}); setStatusLoading(!!event.target.value); setProgress(null); setSelected(new Set(initialAuthId ? [String(initialAuthId)] : [])); setResend(false); }}><option value="">Choose an active survey</option>{surveys.map(form => <option key={form._id} value={form._id}>{form.title}</option>)}</select></label>
+      {!loading && !surveys.length && <p>No active surveys. Publish a survey first.</p>}
       <div className="send-survey-filters">
         <label className="send-survey-field">Department / college<select value={college} disabled={busy} onChange={event => { setCollege(event.target.value); setProgram(''); }}><option value="">All departments / colleges</option>{colleges.map(value => <option key={value}>{value}</option>)}</select></label>
         <label className="send-survey-field">Program / course<select value={program} disabled={busy} onChange={event => setProgram(event.target.value)}><option value="">All programs</option>{programs.map(value => <option key={value}>{value}</option>)}</select></label>

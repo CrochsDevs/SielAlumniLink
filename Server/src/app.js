@@ -66,6 +66,15 @@ app.use(
   }),
 );
 
+app.use((_req, res, next) => {
+  if (app.locals.starting !== true) return next();
+  res.set({ "Cache-Control": "no-store", "Retry-After": "2" });
+  return res.status(503).json({
+    success: false,
+    message: "The server is starting. Please try again shortly.",
+  });
+});
+
 app.use(cookieParser());
 app.use(protectSessionOrigin(frontendOrigins));
 app.use(express.json());

@@ -1,4 +1,4 @@
-import DashboardSurveyParticipation from '../../components/admin/DashboardSurveyParticipation';
+import DashboardSurveyParticipation from "../../components/admin/DashboardSurveyParticipation";
 import ContentSkeleton from "../../components/ui/Skeleton";
 import TableEmptyState from "../../components/ui/TableEmptyState";
 import {
@@ -16,7 +16,13 @@ import {
 import "./adminDashboard.css";
 import DashboardTracerCharts from "../../components/admin/DashboardTracerCharts";
 import { useEffect, useState } from "react";
-import { RefreshCw, ClipboardList, Plus, LayoutDashboard, ChartNoAxesCombined } from "lucide-react";
+import {
+  RefreshCw,
+  ClipboardList,
+  Plus,
+  LayoutDashboard,
+  ChartNoAxesCombined,
+} from "lucide-react";
 import {
   OverviewStats,
   AttentionPanel,
@@ -104,7 +110,9 @@ function Chart({ report, period }) {
         Select a bar for details. Philippine time (UTC+8).
       </p>
       {!report.total && (
-        <TableEmptyState>No recorded engagement for this period.</TableEmptyState>
+        <TableEmptyState>
+          No recorded engagement for this period.
+        </TableEmptyState>
       )}
       {detail && (
         <div
@@ -151,7 +159,15 @@ function Chart({ report, period }) {
               ))}
             </thead>
             <tbody>
-              {engagementTable.getRowModel().rows.length === 0 && <tr><td colSpan={3}><TableEmptyState>No recorded engagement for this period.</TableEmptyState></td></tr>}
+              {engagementTable.getRowModel().rows.length === 0 && (
+                <tr>
+                  <td colSpan={3}>
+                    <TableEmptyState>
+                      No recorded engagement for this period.
+                    </TableEmptyState>
+                  </td>
+                </tr>
+              )}
               {engagementTable
                 .getRowModel()
                 .rows.map(({ original: bucket }) => (
@@ -175,9 +191,11 @@ function Chart({ report, period }) {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = ["tracer", "questionnaires"].includes(searchParams.get("view")) ? searchParams.get("view") : "overview";
+  const view = ["tracer", "questionnaires"].includes(searchParams.get("view"))
+    ? searchParams.get("view")
+    : "overview";
   const changeView = (nextView) => {
-    setSearchParams(previous => {
+    setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
       if (nextView !== "overview") next.set("view", nextView);
       else next.delete("view");
@@ -257,101 +275,121 @@ export default function AdminDashboard() {
               onChange={changeView}
               items={[
                 { id: "overview", label: "Overview", icon: LayoutDashboard },
-                { id: "questionnaires", label: "Questionnaire responses", icon: ClipboardList },
-                { id: "tracer", label: "Employment tracer insights", icon: ChartNoAxesCombined },
+                {
+                  id: "questionnaires",
+                  label: "Questionnaire responses",
+                  icon: ClipboardList,
+                },
+                {
+                  id: "tracer",
+                  label: "Employment tracer insights",
+                  icon: ChartNoAxesCombined,
+                },
               ]}
             />
           </div>
           <div hidden={view !== "overview"} className="space-y-4">
-          {!current && !data && (
-            <ContentSkeleton variant="cards" count={3} label="Loading dashboard reports..." />
-          )}
-          {!current && data && <p role="status" className="text-sm text-zinc-500">Updating dashboard...</p>}
-          {current?.error && (
-            <div className={panel} role="alert">
-              <p>{current.error}</p>
-              <button
-                className={button + " mt-3"}
-                onClick={() => setRevision((v) => v + 1)}
-              >
-                Retry reports
-              </button>
-            </div>
-          )}
-          {data && (
-            <>
-              <OverviewStats data={data} />
-              <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,2.6fr)_minmax(270px,1fr)]">
-                <div className="min-w-0 space-y-4">
-                  <div className="dashboard-visuals">
-                    <CoverageGauge data={data} />
-                    <DashboardCalendar overview={data.overview} />
-                  </div>
-                  <section className={panel + " dashboard-engagement min-w-0"}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <h2 className="admin-section-title text-sm font-semibold">
-                          Community engagement
-                        </h2>
-                        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                          {num(report.total)} recorded actions &middot;{" "}
-                          {num(report.activeMembers)} active members
-                        </p>
-                      </div>
-                      <AdminTabs
-                        label="Engagement period"
-                        value={period}
-                        onChange={setPeriod}
-                        items={Object.entries(titles).map(([id, label]) => ({
-                          id,
-                          label,
-                          ariaLabel: label + " Engagement Summary",
-                        }))}
-                      />
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                      <label className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                        Report date
-                        <input
-                          aria-label="Report date"
-                          type="date"
-                          min="2000-01-01"
-                          max={today()}
-                          value={date}
-                          onChange={(event) => {
-                            if (
-                              event.target.value &&
-                              event.target.validity.valid
-                            )
-                              setDate(event.target.value);
-                          }}
-                          className="min-w-0 rounded-lg border border-zinc-200 bg-transparent px-2 py-1.5 text-zinc-700 dark:border-zinc-700 dark:text-zinc-200"
-                        />
-                      </label>
-                      <span className="text-xs text-zinc-500">
-                        {titles[period]} &middot; {report.key}
-                      </span>
-                    </div>
-                    <Chart
-                      key={period + ":" + data.date}
-                      report={report}
-                      period={period}
-                    />
-                  </section>
-                </div>
-                <aside
-                  className="dashboard-summary"
-                  aria-label="Community summary"
+            {!current && !data && (
+              <ContentSkeleton
+                variant="cards"
+                count={3}
+                label="Loading dashboard reports..."
+              />
+            )}
+            {!current && data && (
+              <p role="status" className="text-sm text-zinc-500">
+                Updating dashboard...
+              </p>
+            )}
+            {current?.error && (
+              <div className={panel} role="alert">
+                <p>{current.error}</p>
+                <button
+                  className={button + " mt-3"}
+                  onClick={() => setRevision((v) => v + 1)}
                 >
-                  <EventsPanel overview={data.overview} />
-                  <AttentionPanel data={data} />
-                  <CommunityPanel data={data} />
-                </aside>
+                  Retry reports
+                </button>
               </div>
-            </>
-          )}
+            )}
+            {data && (
+              <>
+                <OverviewStats data={data} />
+                <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,2.6fr)_minmax(270px,1fr)]">
+                  <div className="min-w-0 space-y-4">
+                    <div className="dashboard-visuals">
+                      <CoverageGauge data={data} />
+                      <DashboardCalendar overview={data.overview} />
+                    </div>
+                    <section
+                      className={panel + " dashboard-engagement min-w-0"}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h2 className="admin-section-title text-sm font-semibold">
+                            Community engagement
+                          </h2>
+                          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                            {num(report.total)} recorded actions &middot;{" "}
+                            {num(report.activeMembers)} active members
+                          </p>
+                        </div>
+                        <AdminTabs
+                          label="Engagement period"
+                          value={period}
+                          onChange={setPeriod}
+                          items={Object.entries(titles).map(([id, label]) => ({
+                            id,
+                            label,
+                            ariaLabel: label + " Engagement Summary",
+                          }))}
+                        />
+                      </div>
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                          Report date
+                          <input
+                            aria-label="Report date"
+                            type="date"
+                            min="2000-01-01"
+                            max={today()}
+                            value={date}
+                            onChange={(event) => {
+                              if (
+                                event.target.value &&
+                                event.target.validity.valid
+                              )
+                                setDate(event.target.value);
+                            }}
+                            className="min-w-0 rounded-lg border border-zinc-200 bg-transparent px-2 py-1.5 text-zinc-700 dark:border-zinc-700 dark:text-zinc-200"
+                          />
+                        </label>
+                        <span className="text-xs text-zinc-500">
+                          {titles[period]} &middot; {report.key}
+                        </span>
+                      </div>
+                      <Chart
+                        key={period + ":" + data.date}
+                        report={report}
+                        period={period}
+                      />
+                    </section>
+                  </div>
+                  <aside
+                    className="dashboard-summary"
+                    aria-label="Community summary"
+                  >
+                    <EventsPanel overview={data.overview} />
+                    <AttentionPanel data={data} />
+                    <CommunityPanel data={data} />
+                  </aside>
+                </div>
+              </>
+            )}
           </div>
-          {view === "questionnaires" && <DashboardSurveyParticipation revision={revision} />}
+          {view === "questionnaires" && (
+            <DashboardSurveyParticipation revision={revision} />
+          )}
           <div hidden={view !== "tracer"}>
             <DashboardTracerCharts revision={revision} />
           </div>

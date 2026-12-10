@@ -10,14 +10,14 @@ import {
 } from "@tanstack/react-table";
 import AdminStatCard from "../admin/AdminStatCard";
 import { AdminStatGrid } from "../admin/AdminUI";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Download, RefreshCw, Briefcase, ChevronRight, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Download, RefreshCw, Briefcase, ChevronRight } from "lucide-react";
 import DataPagination from "../ui/data-pagination";
-import ProfileAvatar from "../profile/ProfileAvatar";
 import GraduateIdentity from "../profile/GraduateIdentity";
 import ColumnFilter from "../ui/ColumnFilter";
 import { filterOptions, matchesTextFilter } from "../../utils/tableFilters";
 import api from "../../utils/axios";
+import EmploymentHistoryDetails from "./EmploymentHistoryDetails";
 
 const EMPLOYMENT_COLUMNS = [
   {
@@ -32,12 +32,17 @@ const EMPLOYMENT_COLUMNS = [
   },
   {
     accessorKey: "currentCompany",
-    header: "Company / position",
+    header: "Work / studies",
     meta: { headerClassName: "px-3 py-3 font-medium" },
   },
   {
     accessorKey: "industry",
     header: "Industry",
+    meta: { headerClassName: "px-3 py-3 font-medium" },
+  },
+  {
+    accessorKey: "location",
+    header: "Location",
     meta: { headerClassName: "px-3 py-3 font-medium" },
   },
   {
@@ -51,7 +56,6 @@ const card = "admin-panel p-4";
 const input =
   "h-10 min-w-0 rounded-lg border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-brand dark:border-zinc-700 dark:bg-zinc-900";
 const button = "admin-button admin-button-secondary";
-const labelMonth = (value) => (value ? value.slice(0, 7) : "Date not provided");
 const csvCell = (value) => {
   const text = String(value ?? "");
   return `"${(/^[=+@\-\t\r]/.test(text) ? "'" : "") + text.replace(/"/g, '""')}"`;
@@ -63,60 +67,7 @@ const displayMonth = value => {
   return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 };
 
-function EmploymentHistoryDetails({ person, onClose }) {
-  const dialogRef = useRef(null);
-  const closeRef = useRef(null);
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    const trigger = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialog.showModal();
-    closeRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      document.body.style.overflow = previousOverflow;
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-    };
-  }, [person._id]);
-  const jobs = [...person.employmentHistory].reverse();
-  return <dialog ref={dialogRef} id={`employment-history-${person._id}`} aria-label={`${person.name} employment history`}
-    onCancel={event => { event.preventDefault(); onClose(); }}
-    onKeyDown={event => {
-      if (event.key !== 'Tab') return;
-      const controls = event.currentTarget.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]');
-      const first = controls[0], last = controls[controls.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    }}
-    onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-    className="m-auto max-h-[85dvh] w-[min(560px,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
-    <div className="p-5 sm:p-6">
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand/10 text-sm font-semibold text-brand ring-1 ring-black/5 dark:ring-white/10"><ProfileAvatar user={person} fallback={person.email || 'U'} /></span>
-        <div><h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Employment history</h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{person.name}</p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{jobs.length} recorded {jobs.length === 1 ? 'position' : 'positions'}</p>
-        </div>
-      </div>
-      <button ref={closeRef} type="button" onClick={onClose} aria-label={`Close employment history for ${person.name}`}
-        className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-200 focus-visible:outline-brand dark:text-zinc-400 dark:hover:bg-zinc-800"><X size={16} /></button>
-    </div>
-    <ol className="ml-4 mt-5 space-y-5 border-l border-zinc-300 pl-5 dark:border-zinc-700">
-      {jobs.map((job, index) => <li key={job._id || index} className="relative">
-        <span aria-hidden="true" className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-brand ring-4 ring-zinc-50 dark:ring-zinc-900" />
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="break-words text-sm font-semibold text-zinc-900 dark:text-zinc-100">{job.position || job.role || 'Position not specified'}</p>
-          {job.current && <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">Current</span>}
-        </div>
-        <p className="mt-1 break-words text-sm text-zinc-600 dark:text-zinc-300">{job.company || 'Company not specified'}</p>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{displayMonth(job.startDate)} – {job.current ? 'Present' : displayMonth(job.endDate)}{job.industry ? ` · ${job.industry}` : ''}</p>
-      </li>)}
-    </ol>
-    </div>
-  </dialog>;
-}
+const hasHistory = person => person.hasEmploymentHistory || person.employmentHistory.length > 0;
 
 export default function EmploymentReports() {
   const [report, setReport] = useState(null);
@@ -170,15 +121,20 @@ export default function EmploymentReports() {
         person.currentCompany,
         person.position,
         person.industry,
+        person.studies?.school || "",
+        person.studies?.program || "",
+        person.studies?.location || "",
+        person.location || "",
       ].some((value) =>
         value.toLowerCase().includes(query.trim().toLowerCase()),
       ) && Object.entries(columnFilters).every(([key, value]) => {
         if (!value) return true;
         if (key === 'name') return matchesTextFilter([person.name, person.email, person.program, person.batch], value);
-        if (key === 'currentCompany') return matchesTextFilter([person.currentCompany, person.position], value);
+        if (key === 'currentCompany') return matchesTextFilter([person.currentCompany, person.position, person.location, person.studies?.school, person.studies?.program, person.studies?.location], value);
         if (key === 'industry') return value === '__none__' ? !person.industry : person.industry === value;
-        if (key === 'history') return value === 'none' ? !person.employmentHistory.length
-          : value === 'current' ? person.employmentHistory.some(job => job.current) : person.employmentHistory.length > 0;
+        if (key === 'location') return matchesTextFilter(person.studies?.location || person.location, value);
+        if (key === 'history') return value === 'none' ? !hasHistory(person)
+          : value === 'current' ? person.employmentHistory.some(job => job.current) : hasHistory(person);
         return person[key] === value;
       }),
   );
@@ -252,6 +208,12 @@ export default function EmploymentReports() {
         "Industry",
         "Start month",
         "Recorded role changes",
+        "School / university",
+        "Study program",
+        "Study start month",
+        "Expected study completion month",
+        "Company address",
+        "School location",
       ],
       ...filtered.map((person) => [
         person.name,
@@ -266,6 +228,12 @@ export default function EmploymentReports() {
         person.transitions.filter(
           (step) => step.companyChanged || step.positionChanged,
         ).length,
+        person.studies?.school,
+        person.studies?.program,
+        person.studies?.startDate,
+        person.studies?.expectedCompletionMonth,
+        person.location,
+        person.studies?.location,
       ]),
       [],
       [
@@ -273,6 +241,7 @@ export default function EmploymentReports() {
         "Company",
         "Position",
         "Industry",
+        "Location",
         "Start",
         "End",
         "Current",
@@ -283,6 +252,7 @@ export default function EmploymentReports() {
           job.company,
           job.position || job.role,
           job.industry,
+          job.location,
           job.startDate,
           job.endDate,
           job.current ? "Yes" : "No",
@@ -436,7 +406,7 @@ export default function EmploymentReports() {
                 <input
                   type="search"
                   aria-label="Search alumni employment"
-                  placeholder="Search name, company, position or industry"
+                  placeholder="Search name, work or studies"
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);
@@ -505,14 +475,17 @@ export default function EmploymentReports() {
                         </td>
                         <td className="px-3 py-4">{person.employmentStatus}</td>
                         <td className="max-w-64 break-words px-3 py-4">
-                          <p>{person.currentCompany || "—"}</p>
+                          <p>{person.studies?.program || person.currentCompany || "—"}</p>
                           <p className="mt-1 text-zinc-500 dark:text-zinc-400">
-                            {person.position}
+                            {person.studies ? person.studies.school : person.position}
                           </p>
+                          {person.studies?.startDate && <p className="mt-1 text-zinc-500 dark:text-zinc-400">Started {displayMonth(person.studies.startDate)}</p>}
+                          {person.studies?.expectedCompletionMonth && <p className="mt-1 text-zinc-500 dark:text-zinc-400">Expected completion {displayMonth(person.studies.expectedCompletionMonth)}</p>}
                         </td>
                         <td className="px-3 py-4">{person.industry || "—"}</td>
+                        <td className="max-w-64 break-words px-3 py-4">{person.studies?.location || person.location || "—"}</td>
                         <td className="px-3 py-4">
-                          {person.employmentHistory.length > 0 ? <div className="space-y-1.5">
+                          {hasHistory(person) ? <div className="space-y-1.5">
                           <button
                             type="button"
                             aria-label={`View employment history for ${person.name}`}
@@ -522,7 +495,7 @@ export default function EmploymentReports() {
                           >
                             View details <ChevronRight size={14} />
                           </button>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">{person.employmentHistory.length} {person.employmentHistory.length === 1 ? 'entry' : 'entries'}</p>
+                          {person.employmentHistory.length > 0 && <p className="text-xs text-zinc-500 dark:text-zinc-400">{person.employmentHistory.length} {person.employmentHistory.length === 1 ? 'role' : 'roles'}</p>}
                           </div> : <span className="text-xs text-zinc-500 dark:text-zinc-400">No history</span>}
                         </td>
                       </tr>
@@ -548,7 +521,7 @@ export default function EmploymentReports() {
                 totalItems={filtered.length}
                 itemLabel="alumni"
               />
-              {paged.filter(person => person._id === expanded && person.employmentHistory.length > 0).map(person =>
+              {paged.filter(person => person._id === expanded && hasHistory(person)).map(person =>
                 <EmploymentHistoryDetails key={person._id} person={person} onClose={() => setExpanded(null)} />)}
             </section>
 

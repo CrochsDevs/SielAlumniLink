@@ -14,21 +14,29 @@ export const TRACER_STATUS_DETAILS = {
     position: "Job Title",
     salaryRange: "Salary Range",
     employmentDate: "Employment Start Date",
-    location: "Work Location",
+    location: "Company Address",
+    industry: "Employment Sector",
+    jobAlignment: "Program–Job Alignment",
+    alignmentExplanation: "Main Duties and Program Relationship",
   },
   "Self-employed": {
     company: "Business / Freelance Name",
     position: "Business Type / Line of Work",
     salaryRange: "Monthly Income Range",
     employmentDate: "Business / Freelance Start Date",
-    location: "Business / Work Location",
+    location: "Company / Business Address",
+    industry: "Employment Sector",
+    jobAlignment: "Program–Job Alignment",
+    alignmentExplanation: "Main Duties and Program Relationship",
   },
   Studying: {
     company: "School / University",
     position: "Current Course / Degree",
     location: "School Location",
+    studyStartMonth: "Study Start",
+    expectedCompletionMonth: "Expected Study Completion",
   },
-  Unemployed: {},
+  Unemployed: { unemployedSince: "Unemployed Since", jobPreference: "Job or Industry Sought" },
 };
 
 export const normalizeTracerDetails = (response) => ({
@@ -37,7 +45,7 @@ export const normalizeTracerDetails = (response) => ({
     ? { jobAlignment: "", alignmentExplanation: "" }
     : {}),
   ...Object.fromEntries(
-    ["company", "position", "salaryRange", "employmentDate", "location"]
+    ["company", "position", "salaryRange", "employmentDate", "location", "industry", "studyStartMonth", "expectedCompletionMonth", "unemployedSince", "jobPreference"]
       .filter((key) => !TRACER_STATUS_DETAILS[response.status]?.[key])
       .map((key) => [key, ""]),
   ),

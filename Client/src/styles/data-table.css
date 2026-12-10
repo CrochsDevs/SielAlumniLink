@@ -88,4 +88,37 @@
   .member-workspace .data-pagination p span { color: var(--table-text); font-weight: 600; }
   .member-workspace .data-pagination button { border-radius: var(--radius); font-size: 0.75rem; }
   .member-workspace .data-pagination button[aria-current="page"] { background: hsl(var(--primary)); color: #fff; }
+
+  .tracer-records-table {
+    --tracer-grid-line: #b8c2ce;
+    --tracer-row-stripe: #dceee3;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .tracer-records-table-compact {
+    --table-cell-padding: 0.625rem 0.875rem;
+  }
+  .dark .tracer-records-table {
+    --tracer-grid-line: var(--table-line);
+    --tracer-row-stripe: color-mix(in srgb, var(--table-surface) 86%, hsl(var(--primary)));
+  }
+  :is(.member-workspace[data-workspace-role] main.workspace-page, dialog) .tracer-records-table > :is(thead, tbody) > tr > :is(th, td) {
+    padding: var(--table-cell-padding);
+    border-bottom: 1px solid var(--tracer-grid-line);
+    border-right: 1px solid var(--tracer-grid-line);
+    vertical-align: middle;
+  }
+  :is(.member-workspace[data-workspace-role] main.workspace-page, dialog) .tracer-records-table > :is(thead, tbody) > tr > :is(th, td):last-child {
+    border-right: 0;
+  }
+  :is(.member-workspace[data-workspace-role] main.workspace-page, dialog) .tracer-records-table > thead > tr > th {
+    background: var(--table-header-surface);
+    color: var(--table-header-text);
+  }
+  :is(.member-workspace[data-workspace-role] main.workspace-page, dialog) .tracer-records-table > tbody > tr:nth-child(odd) > :is(th, td) {
+    background: var(--tracer-row-stripe);
+  }
+  :is(.member-workspace[data-workspace-role] main.workspace-page, dialog) .tracer-records-table > tbody > tr:is(:hover, :focus-within) > :is(th, td) {
+    background: var(--table-row-hover);
+  }
 }

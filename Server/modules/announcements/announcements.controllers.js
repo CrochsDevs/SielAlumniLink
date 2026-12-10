@@ -3,6 +3,15 @@ import NotificationModel from '../notifications/notifications.models.js';
 
 const AUDIENCES = ['all', 'alumni', 'students'];
 
+export const listPublicAnnouncements = async (_req, res) => {
+  try {
+    const data = await AnnouncementModel.findPublic();
+    res.set('Cache-Control', 'no-store').json({ success: true, data });
+  } catch {
+    res.status(500).json({ success: false, message: 'Unable to load announcements' });
+  }
+};
+
 // Any logged-in user sees published announcements.
 export const listAnnouncements = async (req, res) => {
   try {

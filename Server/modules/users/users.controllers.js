@@ -605,6 +605,7 @@ export const updateMyProfile = async (req, res) => {
     }
     const employmentFields = [
       "employmentHistory",
+      "employmentUpdates",
       "employmentStatus",
       "employmentRevision",
       "employmentUpdatedAt",

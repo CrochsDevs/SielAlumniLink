@@ -12,6 +12,15 @@ const objectId = value => {
 };
 const digest = token => createHash('sha256').update(token).digest('hex');
 const publicSurvey = survey => ({ _id: survey._id, title: survey.title, description: survey.description, questions: survey.questions });
+const deliveryMessages = new Map([
+  ['EIPNOTALLOWED', 'Brevo blocked this server’s IP address. Authorize it in Brevo Security and retry.'],
+  ['EAUTH', 'The email provider denied access. Check the server’s email credentials and permissions.'],
+  ['ECONFIG', 'The server’s email provider is missing required settings.'],
+  ['ERATELIMIT', 'The email provider is rate limiting requests. Wait before retrying.'],
+  ['EPROVIDER', 'The email provider returned a temporary error. Try again later.'],
+  ['EREQUEST', 'The email provider rejected the request. Check the sender configuration.'],
+]);
+const deliveryMessage = code => deliveryMessages.get(code) || 'Delivery reason unavailable. Check the server’s email configuration and logs before retrying.';
 
 export function createSurveyInvitations({ db, sendEmail, frontendUrl, now = () => new Date() }) {
   const invitations = db.collection('survey_invitations');
@@ -23,8 +32,8 @@ export function createSurveyInvitations({ db, sendEmail, frontendUrl, now = () =
   ]).catch(error => { indexes = null; throw error; });
   const surveyFor = async id => {
     const survey = await db.collection('surveys').findOne({ _id: objectId(id) });
-    if (!survey) fail(404, 'Tracer study not found');
-    if (!survey.isActive) fail(403, 'This tracer study is no longer accepting responses');
+    if (!survey) fail(404, 'Survey not found');
+    if (!survey.isActive) fail(403, 'This survey is no longer accepting responses');
     return survey;
   };
   const recipientFor = async id => {
@@ -55,6 +64,7 @@ export function createSurveyInvitations({ db, sendEmail, frontendUrl, now = () =
       const result = sent.map(row => ({ authId: String(row.authId), email: row.email,
         status: byAccount.has(String(row.authId)) ? 'submitted' : row.delivery,
         delivery: row.delivery, sentAt: row.sentAt, expiresAt: row.expiresAt,
+        ...(row.delivery === 'failed' ? { message: deliveryMessage(row.deliveryCode) } : {}),
         submittedAt: byAccount.get(String(row.authId)) || null }));
       const invited = new Set(result.map(row => row.authId));
       for (const row of submitted) {
@@ -92,12 +102,16 @@ export function createSurveyInvitations({ db, sendEmail, frontendUrl, now = () =
         throw error;
       }
       let accepted = false;
+      let deliveryCode;
       try {
         const url = `${frontendUrl(origin)}/survey-invitations#token=${token}`;
-        accepted = (await sendEmail(account.email, url, survey.title))?.success === true;
+        accepted = (await sendEmail(account.email, url, survey.title, {
+          onDelivery: result => { deliveryCode = result.deliveryCode; },
+        }))?.success === true;
       } finally {
         await invitations.updateOne({ _id, tokenHash }, { $set: {
           delivery: accepted ? 'sent' : 'failed', sendingUntil: null,
+          deliveryCode: accepted ? null : deliveryCode || null,
           // Keep the last delivered link usable if its replacement fails.
           ...(!accepted && existing?.tokenHash ? { tokenHash: existing.tokenHash,
             expiresAt: existing.expiresAt, email: existing.email, submittedAt: existing.submittedAt || null } : {}),
@@ -105,6 +119,7 @@ export function createSurveyInvitations({ db, sendEmail, frontendUrl, now = () =
         } });
       }
       return { authId, status: accepted ? 'sent' : 'failed',
+        delivery: accepted ? 'sent' : 'failed', message: accepted ? null : deliveryMessage(deliveryCode),
         expiresAt: accepted ? expiresAt : existing?.expiresAt || expiresAt,
         sentAt: accepted ? now() : existing?.sentAt || null,
         submittedAt: response?.updatedAt || null };

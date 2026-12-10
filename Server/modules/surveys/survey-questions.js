@@ -20,7 +20,7 @@ export function normalizeSurveyAnswers(questions, answers) {
   if (!Array.isArray(answers)) throw Object.assign(new Error('Please provide answers'), { status: 400 });
   return (questions || []).map((question, index) => {
     if (isConsentQuestion(question) && !consentAccepted(question, answers[index])) {
-      throw Object.assign(new Error('Consent is required to participate in this tracer study'), { status: 400 });
+      throw Object.assign(new Error('Consent is required to participate in this survey'), { status: 400 });
     }
     const answer = question.type === 'checkbox' && Array.isArray(answers[index])
       ? [...new Set(answers[index].map(value => String(value ?? '')).filter(value => value.trim()))]

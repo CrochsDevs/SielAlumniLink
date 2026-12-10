@@ -5,11 +5,18 @@ import Roles from '../../constant/roles.js';
 import { addSurveyAudience, getSurveyParticipation } from './survey-participation.controllers.js';
 import { createAuthLimiter } from '../auth/auth-limits.js';
 import { listSurveyInvitations, sendSurveyInvitation, openPublicSurvey, submitPublicSurvey } from './survey-invitations.controllers.js';
+import { createGoogleSurveyHandlers } from './survey-google.js';
+import { client } from '../../config/db.js';
 
 const router = express.Router();
+const googleSurvey = createGoogleSurveyHandlers({ db: client.db('SielAlumni') });
 
 router.post('/public/open', createAuthLimiter('surveyPublic'), openPublicSurvey);
 router.post('/public/answers', createAuthLimiter('surveyPublic'), submitPublicSurvey);
+router.get('/share/google/callback', createAuthLimiter('surveyPublic'), googleSurvey.callback);
+router.get('/share/:id/google', createAuthLimiter('surveyPublic'), googleSurvey.start);
+router.get('/share/:id', createAuthLimiter('surveyPublic'), googleSurvey.open);
+router.post('/share/:id/answers', createAuthLimiter('surveyPublic'), googleSurvey.submit);
 
 router.use(protect);
 

@@ -87,8 +87,12 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         try {
           await page.goto(origin + initialPath);
-          if (initialPath === '/') await page.locator('.graduation-cap-loader').waitFor();
-          else await page.locator('input[name="email"]').waitFor();
+          if (initialPath === '/') {
+            await page.getByRole('heading', { name: /Welcome home, CLSU alumni/i }).waitFor();
+            assert.equal(new URL(page.url()).pathname, '/');
+            await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+          }
+          await page.locator('input[name="email"]').waitFor();
           assert.equal(await page.locator('.siel-page-skeleton').count(), 0);
           release();
           await page.waitForURL('**/login');

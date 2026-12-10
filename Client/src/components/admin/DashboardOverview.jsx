@@ -70,10 +70,10 @@ export function OverviewStats({ data }) {
       icon: CalendarDays,
     },
     {
-      label: "Active tracer studies",
+      label: "Active surveys",
       value: o?.surveys,
       detail: o
-        ? `${number(o.surveyResponses)} responses across all tracer studies`
+        ? `${number(o.surveyResponses)} responses across all surveys`
         : "Overview unavailable",
       to: "/admin/surveys",
       icon: ClipboardList,

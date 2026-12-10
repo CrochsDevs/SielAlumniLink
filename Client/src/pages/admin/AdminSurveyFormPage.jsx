@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Plus, Trash2, X, FileText, BarChart3, RefreshCw, Save, Check, AlignLeft, AlignJustify, CircleDot, SquareCheck, CircleChevronDown, Star, BetweenHorizontalStart } from "lucide-react";
+import { Plus, Trash2, X, FileText, ArrowLeft, BarChart3, Users, RefreshCw, Save, Check, AlignLeft, AlignJustify, CircleDot, SquareCheck, CircleChevronDown, Star, BetweenHorizontalStart } from "lucide-react";
 import { gooeyToast as toast } from "goey-toast";
 import AdminSidebar from "../../layout/sidebar/admin/adminSidebar";
 import AdminTopbar from "../../layout/topbar/alumni/adminTopbar";
 import { AdminButton, AdminSwitch } from "../../components/admin/AdminUI";
 import ContentSkeleton from "../../components/ui/Skeleton";
+import DataPagination from "../../components/ui/data-pagination";
 import AutoGrowTextarea from "../../components/ui/AutoGrowTextarea";
 import SurveyDraftDialog from "./SurveyDraftDialog";
+import SurveyRecipients from "./SurveyRecipients";
+import { invitationTotals, responseAnchor } from "../../utils/survey-recipients";
+import { ADMIN_ROWS_PER_PAGE } from "../../utils/admin-pagination";
 import { readSurveyDraft, saveSurveyDraft, removeSurveyDraft, consumeSurveyDraftResume } from "../../utils/survey-drafts";
 import { useAuth } from "../../context/useAuth";
 import api from "../../utils/axios";
@@ -20,6 +24,13 @@ function ResponseCellText({ text }) {
     aria-expanded={expanded} aria-label={`${expanded ? 'Collapse' : 'Expand'}: ${text}`}
     title={expanded ? 'Click to collapse' : text}
     onClick={() => setExpanded(value => !value)}>{text}</button>;
+}
+
+function SurveyResponseSummary({ form, count, label }) {
+  return <div className="study-surface study-response-summary">
+    <div><span className="study-eyebrow">GENERAL SURVEY</span><h2>{form.title}</h2><p>{form.description || 'Answers submitted by your alumni.'}</p></div>
+    <div className="study-response-total"><strong>{count ?? '—'}</strong><span>{label}</span></div>
+  </div>;
 }
 
 const EMPTY_FORM = {
@@ -42,9 +53,11 @@ const QUESTION_TYPES = [
 export default function AdminSurveyFormPage() {
   const { user } = useAuth();
   const { surveyId } = useParams();
-  const { pathname, state: navigationState } = useLocation();
+  const { pathname, search, hash, state: navigationState } = useLocation();
   const navigate = useNavigate();
   const responsesView = pathname.endsWith('/responses');
+  const recipientsView = responsesView && new URLSearchParams(search).get('view') === 'recipients';
+  const responsesPath = `/admin/surveys/${surveyId}/responses`;
   const editing = Boolean(surveyId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [form, setFormState] = useState(EMPTY_FORM);
@@ -95,11 +108,29 @@ export default function AdminSurveyFormPage() {
     setDraftRecovery(null); setDraftStatus('');
   };
   const [responses, setResponses] = useState([]);
+  const [responsePage, setResponsePage] = useState(1);
+  const [responsesPerPage, setResponsesPerPage] = useState(ADMIN_ROWS_PER_PAGE);
+  const responsePages = Math.max(1, Math.ceil(responses.length / responsesPerPage));
+  const linkedResponseIndex = hash.startsWith('#survey-answer-')
+    ? responses.findIndex((response, index) => `#${responseAnchor(response, index)}` === hash)
+    : -1;
+  const activeResponsePage = linkedResponseIndex >= 0 ? Math.floor(linkedResponseIndex / responsesPerPage) + 1 : Math.min(responsePage, responsePages);
+  const responseOffset = (activeResponsePage - 1) * responsesPerPage;
+  const changeResponsePage = page => {
+    setResponsePage(page);
+    if (hash) navigate({ pathname, search }, { replace: true });
+  };
   const [loading, setLoading] = useState(Boolean(surveyId));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [invitationResult, setInvitationResult] = useState(null);
+  const invitationKey = `${surveyId}:${revision}`;
+  const invitationData = invitationResult?.key === invitationKey ? invitationResult : null;
+  const totals = invitationData?.rows ? invitationTotals(invitationData.rows) : null;
+  const recipientCount = totals?.sent ?? null;
+  const responseCount = totals?.submitted ?? (responsesView && !loading && !error ? responses.length : null);
   const pending = useRef(false);
   useEffect(() => {
     let active = true;
@@ -118,10 +149,29 @@ export default function AdminSurveyFormPage() {
         questions: data.questions?.length ? data.questions.map(q => ({ ...q, options: [...(q.options || [])] })) : [{ text: '', type: 'text', options: [] }] });
       setResponses(responsesView ? response.data.data.responses || [] : []);
     }).catch(err => {
-      if (active) setError(err.response?.status === 404 ? 'Tracer study not found.' : err.response?.data?.message || 'Unable to load this tracer study. Please try again.');
+      if (active) setError(err.response?.status === 404 ? 'Tracer study not found.' : err.response?.data?.message || 'Unable to load this survey. Please try again.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; controller.abort(); };
   }, [surveyId, responsesView, revision, initializeForm]);
+  useEffect(() => {
+    if (!surveyId) return;
+    const controller = new AbortController();
+    api.get(`/surveys/${surveyId}/invitations`, { signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setInvitationResult({ key: invitationKey, rows: data.data || [] });
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) setInvitationResult({ key: invitationKey, error: err.response?.data?.message || 'Unable to load survey recipients.' });
+      });
+    return () => controller.abort();
+  }, [surveyId, invitationKey]);
+  useEffect(() => {
+    if (!responsesView || recipientsView || loading || !hash.startsWith('#survey-answer-')) return;
+    const row = document.getElementById(hash.slice(1));
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'start', inline: 'nearest' });
+  }, [activeResponsePage, hash, loading, recipientsView, responsesView]);
   const setQuestion = (i, patch) => {
     setForm((prev) => ({
       ...prev,
@@ -214,32 +264,36 @@ export default function AdminSurveyFormPage() {
       onNew={() => { setDraftRecovery(null); navigate('/admin/surveys/new'); }} />}
     <AdminSidebar user={user} mobileOpen={sidebarOpen} setMobileOpen={setSidebarOpen} />
     <div className="lg:pl-64">
-      <AdminTopbar user={user} title="Tracer Study" onMenuClick={() => setSidebarOpen(true)} />
+      <AdminTopbar user={user} title="General Survey" onMenuClick={() => setSidebarOpen(true)} />
       <main className={`workspace-page study-workspace mx-auto ${responsesView ? 'study-response-workspace' : ''}`}>
         <div className="study-topline">
-          <Link to="/admin/surveys" className="study-back"><FileText size={17} /> All tracer studies</Link>
-          <span className="study-mode">{responsesView ? 'Form responses' : editing ? 'Form editor' : 'New form'}</span>
+          <Link to="/admin/surveys" className="study-button study-button-secondary"><ArrowLeft size={17} aria-hidden="true" /> Back to surveys</Link>
+          <span className="study-mode">{recipientsView ? 'Form recipients' : responsesView ? 'Form responses' : editing ? 'Form editor' : 'New form'}</span>
         </div>
         <header className="study-page-heading">
           <div className="study-heading-copy">
-            <h1>{responsesView ? 'Responses' : editing ? 'Edit tracer study' : 'Create tracer study'}</h1>
-            <p>{responsesView ? 'See what your alumni have shared.' : 'Make it easy for alumni to share their experience.'}</p>
+            <h1>{recipientsView ? 'Recipients' : responsesView ? 'Responses' : editing ? 'Edit survey' : 'Create survey'}</h1>
+            <p>{recipientsView ? 'Track invitations and see who has responded.' : responsesView ? 'Review the answers submitted for this survey.' : 'Make it easy for alumni to share their experience.'}</p>
           </div>
           {!loading && !error && (responsesView ? <button type="button" className="study-button study-button-secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={16} /> Refresh</button> :
-            <button type="submit" form="tracer-study-editor" className="study-button study-button-primary" disabled={saving}><Save size={16} />{saving ? 'Saving...' : editing ? 'Save changes' : 'Create tracer study'}</button>)}
+            <button type="submit" form="tracer-study-editor" className="study-button study-button-primary" disabled={saving}><Save size={16} />{saving ? 'Saving...' : editing ? 'Save changes' : 'Create survey'}</button>)}
         </header>
         <nav aria-label="Form views" className="study-view-tabs">
           <button type="button" aria-current={!responsesView ? 'page' : undefined} disabled={saving} onClick={() => { if (responsesView) navigate(`/admin/surveys/${surveyId}/edit`); }}><FileText size={16} /> Questions</button>
-          {editing && <button type="button" aria-current={responsesView ? 'page' : undefined} disabled={saving} onClick={() => { if (!responsesView) navigate(`/admin/surveys/${surveyId}/responses`); }}><BarChart3 size={16} /> Responses {responsesView && <span>{responses.length}</span>}</button>}
+          {editing && <>
+            <button type="button" aria-current={responsesView && !recipientsView ? 'page' : undefined} disabled={saving} onClick={() => { if (!responsesView || recipientsView) navigate(responsesPath); }}><BarChart3 size={16} /> Responses {responseCount !== null && <span>{responseCount}</span>}</button>
+            <button type="button" aria-current={recipientsView ? 'page' : undefined} disabled={saving} onClick={() => { if (!recipientsView) navigate(`${responsesPath}?view=recipients`); }}><Users size={16} /> Recipients {recipientCount !== null && <span>{recipientCount}</span>}</button>
+          </>}
           {!loading && !error && <span className="study-tab-note">{form.questions.length} {form.questions.length === 1 ? 'question' : 'questions'}</span>}
         </nav>
         <div className={`study-canvas ${responsesView ? 'study-responses-canvas' : ''}`}>
-          {loading ? <ContentSkeleton variant="cards" count={3} label="Loading tracer study..." /> : error ? <div role="alert" className="study-surface study-error"><p>{error}</p><AdminButton variant="secondary" onClick={() => setRevision(value => value + 1)}>Retry</AdminButton></div> : responsesView ? (
-            <section aria-label="Form responses" className="study-response-list">
-              <div className="study-surface study-response-summary">
-                <div><span className="study-eyebrow">TRACER STUDY</span><h2>{form.title}</h2><p>{form.description || 'Answers submitted by your alumni.'}</p></div>
-                <div className="study-response-total"><strong>{responses.length}</strong><span>{responses.length === 1 ? 'response' : 'responses'}</span></div>
-              </div>
+          {loading ? <ContentSkeleton variant="cards" count={3} label="Loading survey..." /> : error ? <div role="alert" className="study-surface study-error"><p>{error}</p><AdminButton variant="secondary" onClick={() => setRevision(value => value + 1)}>Retry</AdminButton></div> : responsesView ? (
+            <section aria-label={recipientsView ? 'Form recipients' : 'Form responses'} className="study-response-list">
+              <SurveyResponseSummary form={form} count={recipientsView ? recipientCount : responses.length}
+                label={recipientsView ? 'Total recipients' : responses.length === 1 ? 'response' : 'responses'} />
+              {recipientsView ? <SurveyRecipients key={invitationKey} surveyId={surveyId} responses={responses}
+                invitations={invitationData?.rows || []} sent={recipientCount} loading={!invitationData}
+                error={invitationData?.error} onRetry={() => setRevision(value => value + 1)} /> : (
               <div className="admin-panel admin-data-table study-response-table-panel">
                 <div className="study-response-table-scroll" role="region" aria-label="Scrollable responses table" tabIndex={0}>
                   <table className="study-response-table" aria-label="Tracer study responses" style={{ minWidth: 500 + form.questions.length * 260 }}>
@@ -256,10 +310,11 @@ export default function AdminSurveyFormPage() {
                           <FileText size={36} strokeWidth={1.5} aria-hidden="true" />
                           <span>No responses yet. Submitted answers will appear here.</span>
                         </div>
-                      </td></tr> : responses.map((response, index) => {
+                      </td></tr> : responses.slice(responseOffset, responseOffset + responsesPerPage).map((response, pageIndex) => {
+                        const index = responseOffset + pageIndex;
                         const dateValue = response.updatedAt || response.createdAt;
                         const date = dateValue ? new Date(dateValue) : null;
-                        return <tr key={response._id || index}>
+                        return <tr key={response._id || index} id={responseAnchor(response, index)} className="scroll-mt-24 target:outline-2 target:-outline-offset-2 target:outline-brand" tabIndex={-1}>
                           <th scope="row">{response.email || 'Respondent'}</th>
                           <td>{date && Number.isFinite(+date) ? date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }) : 'Not available'}</td>
                           {form.questions.map((_, questionIndex) => <td key={questionIndex}><ResponseCellText text={Array.isArray(response.answers?.[questionIndex]) ? response.answers[questionIndex].join(', ') || 'No answer' : String(response.answers?.[questionIndex] ?? '') || 'No answer'} /></td>)}
@@ -268,7 +323,11 @@ export default function AdminSurveyFormPage() {
                     </tbody>
                   </table>
                 </div>
+                <DataPagination page={activeResponsePage} totalPages={responsePages} onPageChange={changeResponsePage}
+                  perPage={responsesPerPage} onPerPageChange={value => { setResponsesPerPage(value); changeResponsePage(1); }}
+                  totalItems={responses.length} itemLabel="responses" />
               </div>
+              )}
             </section>
           ) : <form id="tracer-study-editor" onSubmit={handleSave} className="study-editor">
             {saveError && <p role="alert" className="study-save-error">{saveError}</p>}
@@ -276,7 +335,7 @@ export default function AdminSurveyFormPage() {
               <section className="study-surface study-intro">
                 <div className="study-intro-caption"><span className="study-eyebrow">FORM DETAILS</span><span className={`study-status ${form.isActive ? 'is-active' : ''}`}>{form.isActive && <Check size={12} />}{form.isActive ? 'Active' : 'Draft'}</span></div>
                 <label className="study-field-label" htmlFor="study-title">Form title</label>
-                <AutoGrowTextarea id="study-title" className="study-title-input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} aria-label="Tracer Study title" placeholder="Untitled tracer study" required />
+                <AutoGrowTextarea id="study-title" className="study-title-input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} aria-label="Survey title" placeholder="Untitled survey" required />
                 <label className="study-field-label" htmlFor="study-academic-year">Questionnaire academic year (optional)</label>
                 <input id="study-academic-year" className="study-description-input" placeholder="2025-2026" maxLength={9} pattern="[0-9]{4}-[0-9]{4}" value={form.campaignAcademicYear || ''} onChange={event => setForm({ ...form, campaignAcademicYear: event.target.value })} />
                 <label className="study-field-label study-description-label" htmlFor="study-description">Description <span>(optional)</span></label>

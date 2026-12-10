@@ -1,10 +1,11 @@
 import express from 'express';
-import { listAnnouncements, getAnnouncement, createAnnouncement, updateAnnouncement, deleteAnnouncement } from './announcements.controllers.js';
+import { listPublicAnnouncements, listAnnouncements, getAnnouncement, createAnnouncement, updateAnnouncement, deleteAnnouncement } from './announcements.controllers.js';
 import { protect, authorize } from '../../middlewares/auth.middleware.js';
 import Roles from '../../constant/roles.js';
 
 const router = express.Router();
 
+router.get('/public', listPublicAnnouncements);
 router.use(protect);
 
 // Board: any logged-in role.

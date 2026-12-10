@@ -23,6 +23,83 @@
 .journey-help{color:var(--journey-muted);font-size:12px;margin-top:10px;line-height:1.7}.journey-error{background:#fff1f0;color:#9f2828;padding:14px;border-radius:10px;font-size:14px}.journey-form-actions{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--journey-line);padding-top:24px;margin-top:30px}.journey-save-note{text-align:center;margin-top:18px}
 .journey-state{max-width:720px;margin:32px auto;padding:60px 42px;text-align:center;background:white;border:1px solid var(--journey-line);border-radius:24px}.journey-state>svg{margin:0 auto 24px;color:var(--journey-green)}.journey-state h1{font-size:36px;line-height:1.15;font-weight:700;margin-bottom:20px}.journey-state>p:not(.journey-eyebrow){color:var(--journey-muted);margin-bottom:24px}.journey-state>small{display:block;color:var(--journey-muted);font-size:12px;margin-top:20px}.journey-receipt{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--journey-green);margin:0 0 28px;font-size:14px}
 .journey-footer{border-top:1px solid var(--journey-line);display:flex;justify-content:space-between;gap:20px;font-size:11px;color:var(--journey-muted)}
+.public-journey.journey-access-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  border-top: 4px solid #1b6143;
+  background: #f8f9f4;
+}
+.journey-access-page .journey-header,
+.journey-access-page .journey-footer {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 19px 0;
+}
+.journey-access-page .journey-brand strong { font: 700 25px/1.1 Georgia, serif; color: #173e2d; }
+.journey-access-page .journey-brand small { margin-top: 3px; }
+.journey-access-page .journey-main { width: 100%; max-width: none; flex: 1; margin: 0; padding: 0 0 32px; }
+.journey-access-page .journey-footer { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.journey-access-page .journey-footer a { color: #19593e; text-decoration: underline; text-underline-offset: 3px; }
+.journey-access { isolation: isolate; }
+.journey-access-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(340px, 46vh, 510px);
+  padding: 46px max(24px, calc((100% - 1120px) / 2)) 80px;
+  background:
+    linear-gradient(90deg, #072c20 0%, rgb(7 44 32 / 96%) 23%, rgb(7 44 32 / 75%) 49%, rgb(7 44 32 / 12%) 84%),
+    #163d30 url("/clsu-graduation.jpg") center 58% / cover;
+  color: #fff;
+}
+.journey-access-intro::before { content: ""; width: 54px; height: 3px; margin-bottom: 20px; background: #ead080; }
+.journey-access-intro h1 {
+  max-width: 16ch;
+  font: 400 clamp(46px, 6vw, 84px)/1.02 Georgia, serif;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.journey-access-intro p {
+  max-width: min(43ch, 56%);
+  margin-top: 18px;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
+  color: #eff5ef;
+  overflow-wrap: anywhere;
+}
+.journey-access-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 22px;
+  width: min(1120px, calc(100% - 48px));
+  margin: -38px auto 0;
+  padding: clamp(22px, 3.6vw, 44px);
+  border: 1px solid #dae4db;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 34px rgb(15 54 36 / 9%);
+}
+.journey-access-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #edf5ef; color: #176944; }
+.journey-access-details h2 { margin-bottom: 5px; font-size: clamp(21px, 2.3vw, 29px); font-weight: 650; line-height: 1.2; letter-spacing: -.025em; color: #173c2e; }
+.journey-access-details p { max-width: 54ch; font-size: 15px; line-height: 1.55; color: #506058; }
+.journey-access-panel .journey-error { grid-column: 2 / -1; grid-row: 2; }
+.public-journey .journey-access-panel .journey-primary { grid-column: 3; grid-row: 1; min-height: 50px; gap: 20px; }
+@media (max-width: 700px) {
+  .journey-access-intro {
+    min-height: 292px;
+    padding: 38px 24px 60px;
+    background-image: linear-gradient(90deg, rgb(7 44 32 / 94%), rgb(7 44 32 / 64%)), url("/clsu-graduation.jpg");
+  }
+  .journey-access-intro p { max-width: 40ch; }
+  .journey-access-panel { width: calc(100% - 32px); margin-top: -24px; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .journey-access-icon { width: 36px; height: 36px; align-self: start; }
+  .journey-access-panel .journey-error, .public-journey .journey-access-panel .journey-primary { grid-column: 1 / -1; grid-row: auto; }
+  .public-journey .journey-access-panel .journey-primary { margin-top: 6px; }
+}
 .public-journey .journey-success {
   padding: 64px 40px 48px;
   background: linear-gradient(155deg, #fff 55%, #f7f8fa);

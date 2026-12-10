@@ -17,8 +17,8 @@ export default function SurveyDraftDialog({ draft, onContinue, onDiscard, onNew 
     <div className="survey-draft-content">
       <span className="survey-draft-icon"><FilePenLine size={24} /></span>
       <h2 id="survey-draft-title">Continue your draft?</h2>
-      <p id="survey-draft-description">You have unsaved {draft.surveyId ? 'changes to a tracer study' : 'work on a new tracer study'}. Pick up where you left off, or discard the draft.</p>
-      <div className="survey-draft-details"><strong>{draft.form.title || 'Untitled tracer study'}</strong><span>Saved on this browser · {new Date(draft.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })}</span></div>
+      <p id="survey-draft-description">You have unsaved {draft.surveyId ? 'changes to a survey' : 'work on a new survey'}. Pick up where you left off, or discard the draft.</p>
+      <div className="survey-draft-details"><strong>{draft.form.title || 'Untitled survey'}</strong><span>Saved on this browser · {new Date(draft.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })}</span></div>
       <div className="survey-draft-actions">
         <button type="button" className="survey-draft-discard" onClick={onDiscard}>{draft.surveyId ? 'Discard draft' : 'Start fresh'}</button>
         <button type="button" className="survey-draft-continue" onClick={onContinue} autoFocus>Continue editing</button>

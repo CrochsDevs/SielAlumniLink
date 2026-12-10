@@ -45,7 +45,7 @@ const menuGroups = [
     items: [
       { to: "/admin/tracer", label: "Employment Tracer", icon: ClipboardCheck },
       { to: "/admin/jobs", label: "Job Posts", icon: Briefcase },
-      { to: "/admin/surveys", label: "Tracer Study", icon: FileText },
+      { to: "/admin/surveys", label: "General Survey", icon: FileText },
       { to: "/admin/certificates", label: "Certificates", icon: Award },
       { to: "/admin/events", label: "Calendar", icon: Calendar },
       { to: "/activities", label: "Activities", icon: LayoutGrid },

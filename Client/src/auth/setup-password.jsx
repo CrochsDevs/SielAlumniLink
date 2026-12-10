@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { Eye, EyeOff } from 'lucide-react';
 import { evaluationIdFromSearch, evaluationPath } from "../utils/evaluationLink";
+import { roleDashboardPath } from "../utils/roles";
 import './setup-password.css';
 
 import GraduationCapLoader from "../components/ui/GraduationCapLoader";
@@ -19,7 +20,7 @@ const SetupPassword = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const evaluationId = evaluationIdFromSearch(search);
-  const destination = evaluationId && user?.role !== "admin" ? evaluationPath(evaluationId) : "/";
+  const destination = evaluationId && user?.role !== "admin" ? evaluationPath(evaluationId) : roleDashboardPath(user?.role);
 
   if (authLoading || loading) {
     return <GraduationCapLoader label="Setting up your account" />;

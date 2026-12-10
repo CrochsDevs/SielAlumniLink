@@ -3,10 +3,10 @@
 const KEY = 'theme';
 let mediaQuery = null;
 let mediaHandler = null;
-export const isLightThemePage = pathname => [
+export const isLightThemePage = pathname => /^\/announcements\/[^/]+\/?$/.test(pathname) || [
   '/login', '/signup', '/forgot-password', '/verify-magic-link',
-  '/setup-password', '/survey-invitations',
-].includes(pathname.replace(/\/+$/, ''));
+  '/setup-password', '/survey-invitations', '/home', '/',
+].includes(pathname.replace(/\/+$/, '') || '/');
 // Workspace loading screens use the saved theme before session discovery.
 let workspaceThemeEnabled = typeof window !== 'undefined' && !isLightThemePage(window.location.pathname);
 

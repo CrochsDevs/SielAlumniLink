@@ -51,10 +51,15 @@ export function createAuthEmailSender({
           providerStatus = response.status;
           // Never print provider bodies: they can include recipients or secrets.
           if (!response.ok) {
-            const code = response.status === 429 ? 'ERATELIMIT'
+            let code = response.status === 429 ? 'ERATELIMIT'
               : [401, 403].includes(response.status) ? 'EAUTH'
                 : response.status >= 500 ? 'EPROVIDER' : 'EREQUEST';
-            await response.body?.cancel();
+            if (response.status === 401) {
+              const detail = await response.json().catch(() => null);
+              if (/unrecogni[sz]ed IP address/i.test(detail?.message || '')) code = 'EIPNOTALLOWED';
+            } else {
+              await response.body?.cancel();
+            }
             throw failure(code);
           }
           const result = await response.json();
@@ -83,7 +88,7 @@ export function createAuthEmailSender({
       return { success: true };
     } catch (error) {
       // Never log a provider response, recipient, link, OTP, or credentials.
-      const code = ['ETIMEDOUT', 'EAUTH', 'ECONNECTION', 'ESOCKET', 'EDNS', 'ECONFIG', 'ERATELIMIT', 'EPROVIDER', 'EREQUEST'].includes(error?.code)
+      const code = ['ETIMEDOUT', 'EAUTH', 'EIPNOTALLOWED', 'ECONNECTION', 'ESOCKET', 'EDNS', 'ECONFIG', 'ERATELIMIT', 'EPROVIDER', 'EREQUEST'].includes(error?.code)
         ? error.code : 'EDELIVERY';
       const safeProvider = ['smtp', 'brevo'].includes(provider) ? provider : 'unsupported';
       if (onDelivery) {

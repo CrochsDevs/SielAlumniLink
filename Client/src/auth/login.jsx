@@ -6,6 +6,7 @@ import { useAuth } from "../context/useAuth";
 import GraduationCapLoader from "../components/ui/GraduationCapLoader";
 import clsuLogo from "../assets/logo/clsu_logo.png";
 import { evaluationIdFromSearch, evaluationPath } from "../utils/evaluationLink";
+import { roleDashboardPath } from "../utils/roles";
 import "./login.css";
 
 const errorToast = (title, description) => toast.error(title, { description });
@@ -116,7 +117,7 @@ const Login = () => {
       <>
         <GraduationCapLoader label="Signing you in" />
         <Navigate
-          to={user?.passwordSetupRequired ? setupPath : evaluationId && user?.role !== "admin" ? evaluationPath(evaluationId) : "/"}
+          to={user?.passwordSetupRequired ? setupPath : evaluationId && user?.role !== "admin" ? evaluationPath(evaluationId) : roleDashboardPath(user?.role)}
           replace
         />
       </>

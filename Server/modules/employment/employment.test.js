@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { employmentState, updateEmployment, addPastEmployment, employmentReport, changeExperience } from './employment.policy.js';
+import { employmentState, updateEmployment, recordEmploymentUpdate, addPastEmployment, employmentReport, changeExperience } from './employment.policy.js';
 
 const now = new Date('2026-10-14T08:00:00Z');
 const job = { currentCompany: 'Example Ltd', position: 'Engineer', industry: 'Engineering', location: 'Manila', startDate: '2025-01', employmentStatus: 'Employed' };
+const studies = { employmentStatus: 'Studying', studySchool: ' CLSU ', studyLevel: 'masters', studyCourse: ' information technology ', studyStartMonth: '2025-08' };
 
 test('new employment creates a current role and preserves existing profile history', () => {
   const old = { company: 'Past Ltd', position: 'Intern', startDate: '2024-01', endDate: '2024-05', current: false };
@@ -89,22 +90,39 @@ test('legacy current roles populate employment; stale roles are hidden for non-w
 process.env.MONGO_URI ||= 'mongodb://127.0.0.1:27017';
 const { default: routes } = await import('./employment.routes.js');
 const { default: UserModel } = await import('../users/users.models.js');
+const { default: AuthModel } = await import('../auth/auth.models.js');
 const { EmploymentModel } = await import('./employment.models.js');
-const { saveEmployment, getEmployment, addExperience, removeExperience, getReport } = await import('./employment.controllers.js');
+const { saveEmployment, getEmployment, addExperience, removeExperience, getReport, getEmploymentHistory } = await import('./employment.controllers.js');
 const response = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 
 test('employment endpoints require login, own updates require alumni/admin, reports require admin', () => {
   assert.equal(routes.stack[0].handle.name, 'protect');
   const reportGuard = routes.stack.find(layer => layer.route?.path === '/reports').route.stack[0].handle;
+  const historyGuard = routes.stack.find(layer => layer.route?.path === '/reports/:authId/history').route.stack[0].handle;
   const ownGuard = routes.stack.find(layer => !layer.route && layer !== routes.stack[0]).handle;
   for (const role of ['student', 'alumni', 'admin']) {
-    for (const [guard, expected] of [[reportGuard, role === 'admin'], [ownGuard, role !== 'student']]) {
+    for (const [guard, expected] of [[reportGuard, role === 'admin'], [historyGuard, role === 'admin'], [ownGuard, role !== 'student']]) {
       const res = response(); let allowed = false;
       guard({ user: { role } }, res, () => { allowed = true; });
       assert.equal(allowed, expected);
       assert.equal(res.statusCode, expected ? 200 : 403);
     }
   }
+});
+
+test('the admin employment history endpoint loads only the requested alumni account', async t => {
+  t.mock.method(AuthModel, 'findById', async id => ({ _id: id, role: id === 'alumni-a' ? 'alumni' : 'student' }));
+  t.mock.method(UserModel, 'findByAuthId', async (id, options) => {
+    assert.equal(id, 'alumni-a');
+    assert.equal(options.includeTracerHistory, true);
+    return { tracerSubmissions: [{ employmentStatus: 'Studying', studySchool: 'CLSU' }] };
+  });
+  const allowed = response();
+  await getEmploymentHistory({ params: { authId: 'alumni-a' } }, allowed);
+  assert.equal(allowed.body.data.historyEntries[0].studySchool, 'CLSU');
+  const denied = response();
+  await getEmploymentHistory({ params: { authId: 'student-b' } }, denied);
+  assert.equal(denied.statusCode, 404);
 });
 
 test('own employment workflow persists across reads and cannot target another account', async t => {
@@ -117,12 +135,131 @@ test('own employment workflow persists across reads and cannot target another ac
   assert.equal(profile.authId, 'auth-a');
   res = response(); await getEmployment(req, res);
   assert.equal(res.body.data.currentCompany, 'Example Ltd');
+  assert.equal(res.body.data.employmentUpdates.length, 1);
+  assert.equal(res.body.data.employmentUpdates[0].startDate, '2025-01');
   req.body = { company: 'Past', position: 'Intern', startDate: '2023-01', endDate: '2023-06', revision: employmentState(profile).historyRevision };
   res = response(); await addExperience(req, res);
   assert.equal(res.body.data.employmentHistory.length, 2);
   req.params = { index: '1' }; req.body = { revision: employmentState(profile).historyRevision };
   res = response(); await removeExperience(req, res);
   assert.equal(res.body.data.employmentHistory.length, 1);
+  assert.equal(res.body.data.employmentUpdates.length, 1);
+});
+
+test('every successful employment save keeps a snapshot without adding duplicate roles', async t => {
+  let profile = { _id: 'profile-a', authId: 'auth-a' };
+  t.mock.method(UserModel, 'findByAuthId', async () => profile);
+  t.mock.method(EmploymentModel, 'updateProfile', async (old, update) => {
+    profile = { ...old, ...update };
+    return profile;
+  });
+  const user = { _id: 'auth-a', role: 'alumni' };
+  const save = async (data, revision = employmentState(profile).historyRevision) => {
+    const res = response();
+    await saveEmployment({ user, body: { ...data, revision } }, res);
+    return res;
+  };
+  const before = response();
+  await getEmployment({ user }, before);
+  assert.deepEqual(before.body.data.employmentUpdates, []);
+  assert.equal((await save(job)).statusCode, 200);
+  assert.equal((await save({ ...job, location: 'Muñoz' })).statusCode, 200);
+  assert.equal((await save({ ...studies, studySchool: '' })).statusCode, 400);
+  assert.equal((await save(studies)).statusCode, 200);
+  const revision = employmentState(profile).historyRevision;
+  assert.equal((await save({ ...studies, studyCourse: 'chemistry' }, revision)).statusCode, 200);
+  assert.equal((await save(studies, revision)).statusCode, 409);
+
+  const res = response();
+  await getEmployment({ user }, res);
+  const { employmentHistory, employmentUpdates } = res.body.data;
+  assert.equal(employmentHistory.length, 1);
+  assert.equal(employmentHistory[0].current, false);
+  assert.deepEqual(employmentUpdates.map(({ employmentStatus, location }) => [employmentStatus, location]), [
+    ['Employed', 'Manila'], ['Employed', 'Muñoz'], ['Studying', ''], ['Studying', ''],
+  ]);
+  assert.deepEqual(employmentUpdates.slice(2).map(({ studySchool, studyLevel, studyCourse, startDate }) => [studySchool, studyLevel, studyCourse, startDate]), [
+    ['CLSU', 'masters', 'Information Technology', '2025-08'], ['CLSU', 'masters', 'Chemistry', '2025-08'],
+  ]);
+  assert.equal(new Set(employmentUpdates.map(entry => entry._id)).size, 4);
+  assert.ok(employmentUpdates.every(entry => entry.savedAt instanceof Date));
+  assert.equal(res.body.data.historyEntries.length, 4);
+  assert.equal(res.body.data.currentDetails.studyCourse, 'Chemistry');
+  const [alumnus] = employmentReport([profile]).alumni;
+  assert.equal(alumnus.employmentUpdates, undefined);
+  assert.deepEqual(alumnus.studies, { school: 'CLSU', program: 'Master’s in Chemistry', startDate: '2025-08' });
+});
+
+test('study courses require a supported degree and accept course names without a degree prefix', () => {
+  for (const fields of [
+    { studyLevel: '' }, { studyLevel: 'bachelors' }, { studyCourse: '' },
+    { studyCourse: 'PhD in Biology' }, { studyCourse: "Master's in Biology" },
+    { studyCourse: 'Information  Technology' }, { studyCourse: 'Biology!!!' },
+    { studyCourse: 'EdD in Education' }, { studyCourse: 'Postdoctoral Studies in Biology' },
+  ]) {
+    assert.throws(() => recordEmploymentUpdate({}, { ...studies, ...fields }, now), { status: 400 });
+  }
+  const profile = recordEmploymentUpdate({}, { ...studies, studyLevel: 'doctoral', studyCourse: 'science and technology' }, now);
+  assert.equal(employmentReport([profile]).alumni[0].studies.program, 'Doctoral Degree in Science and Technology');
+  const postdoctoral = recordEmploymentUpdate({}, { ...studies, studyLevel: 'postdoctoral', studyCourse: 'biology' }, now);
+  assert.equal(employmentReport([postdoctoral]).alumni[0].studies.program, 'Postdoctoral Studies in Biology');
+  const savedPhd = { employmentStatus: 'Studying', employmentUpdates: [{ employmentStatus: 'Studying', studyLevel: 'phd', studyCourse: 'Biology' }] };
+  assert.equal(employmentReport([savedPhd]).alumni[0].studies.program, 'PhD in Biology');
+  const legacy = { employmentStatus: 'Studying', employmentUpdates: [{ employmentStatus: 'Studying', studyProgram: 'MS Biology' }] };
+  assert.equal(employmentReport([legacy]).alumni[0].studies.program, 'MS Biology');
+});
+
+test('status-specific details validate dates and record unemployment without carrying over study details', () => {
+  for (const studyStartMonth of ['', '2025-13', '2026-11']) {
+    assert.throws(() => recordEmploymentUpdate({}, { ...studies, studyStartMonth }, now), { status: 400 });
+  }
+  const studying = recordEmploymentUpdate({}, studies, now);
+  assert.throws(() => recordEmploymentUpdate(studying, { employmentStatus: 'Unemployed', unemployedSince: '2026-11' }, now), { status: 400 });
+  const unemployed = recordEmploymentUpdate(studying, {
+    ...studies, employmentStatus: 'Unemployed', unemployedSince: '2026-10', jobPreference: ' Research ',
+  }, now);
+  const [studyUpdate, jobUpdate] = unemployed.employmentUpdates;
+  assert.equal(studyUpdate.studySchool, 'CLSU');
+  assert.equal(jobUpdate.studySchool, undefined);
+  assert.equal(jobUpdate.jobPreference, 'Research');
+  assert.equal(jobUpdate.startDate, '2026-10');
+});
+
+test('school and company addresses keep local fields only for the Philippines', () => {
+  const studying = recordEmploymentUpdate({}, {
+    ...studies, schoolAddress: { country: 'PH', province: ' Nueva Ecija ', city: 'Muñoz' },
+  }, now);
+  assert.equal(employmentReport([studying]).alumni[0].studies.location, 'Muñoz, Nueva Ecija, Philippines');
+  assert.equal(studying.employmentUpdates[0].location, 'Muñoz, Nueva Ecija, Philippines');
+
+  const local = recordEmploymentUpdate(studying, { ...job, companyAddress: { country: 'PH', province: 'NCR' } }, now);
+  assert.deepEqual(employmentState(local, { includeUpdates: true }).companyAddress, { country: 'PH', province: 'NCR', city: '' });
+  assert.equal(local.employmentHistory[0].location, 'NCR, Philippines');
+
+  const abroad = recordEmploymentUpdate(local, {
+    ...job, employmentStatus: 'Self-employed', companyAddress: { country: 'JP', province: 'NCR', city: 'Manila' },
+  }, now);
+  assert.deepEqual(employmentState(abroad, { includeUpdates: true }).companyAddress, { country: 'JP' });
+  assert.equal(employmentReport([abroad]).alumni[0].location, 'Japan');
+  assert.equal(abroad.employmentUpdates.at(-1).location, 'Japan');
+  assert.equal(abroad.employmentUpdates[1].location, 'NCR, Philippines');
+
+  for (const schoolAddress of [{ country: '' }, { country: 'ZZ' }, { country: 'PH', city: 'Muñoz' }]) {
+    assert.throws(() => recordEmploymentUpdate({}, { ...studies, schoolAddress }, now), { status: 400 });
+  }
+});
+
+test('expected study completion is optional, can be in the future, and cannot precede the start', () => {
+  const profile = recordEmploymentUpdate({}, { ...studies, studyExpectedCompletionMonth: '2028-06' }, now);
+  assert.equal(employmentState(profile, { includeUpdates: true }).employmentUpdates[0].expectedCompletionMonth, '2028-06');
+  assert.equal(employmentReport([profile]).alumni[0].studies.expectedCompletionMonth, '2028-06');
+
+  for (const studyExpectedCompletionMonth of ['2025-07', '2028-13', 'June 2028']) {
+    assert.throws(() => recordEmploymentUpdate({}, { ...studies, studyExpectedCompletionMonth }, now), { status: 400 });
+  }
+  const cleared = recordEmploymentUpdate(profile, { ...studies, studyExpectedCompletionMonth: '' }, now);
+  assert.equal(cleared.employmentUpdates[0].expectedCompletionMonth, '2028-06');
+  assert.equal(employmentReport([cleared]).alumni[0].studies.expectedCompletionMonth, undefined);
 });
 
 test('deletion rejects stale revisions and removing the active role', async t => {
@@ -189,7 +326,7 @@ test('profile edits validate current and past roles and preserve existing role I
 
 test('general profile writes cannot bypass employment validation through arrays or Mongo operators', async t => {
   const write = t.mock.method(UserModel, 'updateById', async () => assert.fail('must not write'));
-  const fields = ['employmentHistory', 'employmentHistory.0.current', 'employmentStatus', 'employmentRevision', 'employmentUpdatedAt', 'historyRevision'];
+  const fields = ['employmentHistory', 'employmentHistory.0.current', 'employmentUpdates', 'employmentStatus', 'employmentRevision', 'employmentUpdatedAt', 'historyRevision'];
   for (const field of fields) {
     for (const operator of [null, '$set', '$push', '$pull', '$addToSet', '$inc', '$unset']) {
       const body = operator ? { [operator]: { [field]: [] } } : { [field]: [] };

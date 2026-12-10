@@ -26,6 +26,8 @@ const CareerOpportunityPage = lazy(
 );
 const AdminSurveys = lazy(() => import("./pages/admin/adminSurveys"));
 const PublicSurveyAnswer = lazy(() => import("./pages/PublicSurveyAnswer"));
+const AlumniHome = lazy(() => import("./pages/AlumniHome"));
+const PublicAnnouncement = lazy(() => import("./pages/PublicAnnouncement"));
 const AdminSurveyFormPage = lazy(() => import("./pages/admin/AdminSurveyFormPage"));
 const SendSurveyPage = lazy(() => import("./pages/admin/SendSurveyPage"));
 const AdminEvents = lazy(() => import("./pages/admin/adminEvents"));
@@ -96,7 +98,7 @@ const Signup = lazy(() => import("./auth/signup"));
 const ForgetPassword = lazy(() => import("./auth/forget-password"));
 const MagicLinkVerification = lazy(() => import("./auth/magic-link-verify"));
 const SetupPassword = lazy(() => import("./auth/setup-password"));
-import { Roles } from "./utils/roles";
+import { Roles, roleDashboardPath } from "./utils/roles";
 import { evaluationIdFromSearch } from "./utils/evaluationLink";
 import { scrollToTop } from "./lib/scroll";
 import { isLightThemePage, setWorkspaceThemeEnabled } from "./lib/theme";
@@ -125,7 +127,7 @@ const ProtectedRoute = ({
   }
 
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
@@ -133,16 +135,7 @@ const ProtectedRoute = ({
 
 const RoleIndex = () => {
   const { user } = useAuth();
-
-  if (user?.role === Roles.ADMIN) {
-    return <Navigate to="/admin" replace />;
-  }
-
-  if (user?.role === Roles.STUDENT) {
-    return <Navigate to="/student" replace />;
-  }
-
-  return <Navigate to="/alumni" replace />;
+  return <Navigate to={roleDashboardPath(user?.role)} replace />;
 };
 
 const InboxRedirect = () => {
@@ -168,7 +161,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route
-        path="/"
+        path="/dashboard"
         element={
           <ProtectedRoute>
             <RoleIndex />
@@ -297,6 +290,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={[Roles.ALUMNI, Roles.ADMIN]}>
             <AlumniEmployment />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/alumni/employment/history"
+        element={
+          <ProtectedRoute allowedRoles={[Roles.ALUMNI, Roles.ADMIN]}>
+            <AlumniEmployment historyView />
           </ProtectedRoute>
         }
       />
@@ -821,10 +822,24 @@ function ScrollToTop() {
 
 function ApplicationPages() {
   const { pathname } = useLocation();
+  if (pathname.replace(/\/+$/, "") === "/home") return <Navigate to="/" replace />;
+  if (pathname === "/" || /^\/announcements\/[^/]+\/?$/.test(pathname)) {
+    return (
+      <Suspense fallback={<GraduationCapLoader label="Loading AlumniLink" />}>
+        <Routes>
+          <Route path="/" element={<AlumniHome />} />
+          <Route path="/announcements/:id" element={<PublicAnnouncement />} />
+        </Routes>
+      </Suspense>
+    );
+  }
   // Public invitations remain usable regardless of login, password setup,
   // community guards, or the quarterly employment tracer gate.
-  if (pathname.replace(/\/+$/, '') === '/survey-invitations') {
-    return <Suspense fallback={<GraduationCapLoader label="Loading tracer study" />}><Routes><Route path="/survey-invitations" element={<PublicSurveyAnswer />} /></Routes></Suspense>;
+  if (pathname.replace(/\/+$/, '') === '/survey-invitations' || /^\/survey-share\/[^/]+\/?$/.test(pathname)) {
+    return <Suspense fallback={<GraduationCapLoader label="Loading survey" />}><Routes>
+      <Route path="/survey-invitations" element={<PublicSurveyAnswer />} />
+      <Route path="/survey-share/:id" element={<PublicSurveyAnswer />} />
+    </Routes></Suspense>;
   }
   return <AuthProvider>
     <WorkspaceTheme><CommunityGuard><ChatProvider><MemberPages /></ChatProvider></CommunityGuard></WorkspaceTheme>

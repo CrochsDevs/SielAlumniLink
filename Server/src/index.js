@@ -16,25 +16,53 @@ import { ensureMagicLinkIndexes } from '../modules/magic/magic.models.js';
 import { ensureInvitationIndexes } from '../modules/users/user-invitations.js';
 import { startGoogleCalendarSync } from '../modules/events/google-calendar.js';
 
-validateProductionSecurity();
-await connectDB();
-await ensureAuthSecurityIndexes(client.db('SielAlumni'));
-await ensureMagicLinkIndexes(client.db('SielAlumni'));
-await ensureInvitationIndexes(client.db('SielAlumni'));
-await ensureNotificationRetention(client.db('SielAlumni'));
-await ensureSearchIndexes(client.db('SielAlumni'));
-await ensureFeedIndexes(client.db('SielAlumni'));
-await migrateLegacyPostReports(client.db('SielAlumni'));
-await ensureCommunityIndexes(client.db('SielAlumni'));
-await ensurePerformanceIndexes(client.db('SielAlumni'));
-await AuthModel.markPasswordSetupRequiredForExistingUsers();
-await AuthModel.normalizeLegacyRoles();
-await startGoogleCalendarSync();
-
-const server = createServer(app);
-initSocket(server);
 const PORT = process.env.PORT || 3002;
 
-server.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+async function startServer() {
+  validateProductionSecurity();
+
+  app.locals.starting = true;
+  const server = createServer(app);
+
+  // Bind the port before running migrations or opening a database connection.
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(PORT, () => {
+        server.off('error', reject);
+        resolve();
+      });
+    });
+  } catch (error) {
+    if (error.code !== 'EADDRINUSE') throw error;
+    console.error(`Port ${PORT} is already in use. Use the running server or stop it before starting another instance.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
+    await connectDB();
+    const db = client.db('SielAlumni');
+    await ensureAuthSecurityIndexes(db);
+    await ensureMagicLinkIndexes(db);
+    await ensureInvitationIndexes(db);
+    await ensureNotificationRetention(db);
+    await ensureSearchIndexes(db);
+    await ensureFeedIndexes(db);
+    await migrateLegacyPostReports(db);
+    await ensureCommunityIndexes(db);
+    await ensurePerformanceIndexes(db);
+    await AuthModel.markPasswordSetupRequiredForExistingUsers();
+    await AuthModel.normalizeLegacyRoles();
+    await startGoogleCalendarSync();
+    initSocket(server);
+    app.locals.starting = false;
+    console.log(`Server running at http://localhost:${PORT}`);
+  } catch (error) {
+    server.close();
+    await client.close().catch(() => {});
+    throw error;
+  }
+}
+
+await startServer();

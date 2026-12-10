@@ -1,8 +1,22 @@
+export const responseAnchor = (response, index) => `survey-answer-${response._id || response.authId || index}`;
+
 export function recipientStatus(row) {
   if (row?.submittedAt || row?.status === 'submitted') return 'submitted';
   if (row?.sentAt || ['sent', 'skipped'].includes(row?.status)) return 'sent';
   if (['failed', 'error', 'sending'].includes(row?.status)) return row.status;
   return 'new';
+}
+
+export function invitationTotals(invitations) {
+  const sent = new Set();
+  const submitted = new Set();
+  invitations.forEach((row, index) => {
+    const key = row.authId ? `account-${row.authId}` : `invitation-${index}`;
+    const status = recipientStatus(row);
+    if (row.sentAt || row.delivery === 'sent' || status === 'sent') sent.add(key);
+    if (status === 'submitted') submitted.add(key);
+  });
+  return { sent: sent.size, submitted: submitted.size };
 }
 
 export function canInviteRecipient(row, resend = false) {

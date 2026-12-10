@@ -18,7 +18,7 @@ function fixture() {
     questions: [{ text: 'Employment', required: true }, { text: 'Feedback', required: false }] };
   const account = { _id: new ObjectId(), email: 'alumni@example.com', role: 'alumni' };
   const rows = { surveys: [survey], auth: [account], survey_invitations: [], survey_responses: [] };
-  let time = new Date('2026-11-27T00:00:00Z'), delivery = true, writeError = false;
+  let time = new Date('2026-11-27T00:00:00Z'), delivery = true, deliveryCode, writeError = false;
   const emails = [];
   const indexes = [];
   const db = { collection: name => ({
@@ -42,12 +42,17 @@ function fixture() {
     },
   }) };
   const service = createSurveyInvitations({ db, now: () => time, frontendUrl: () => 'https://alumni.example.com',
-    sendEmail: async (email, url, title) => { emails.push({ email, url, title }); return { success: delivery }; } });
+    sendEmail: async (email, url, title, { onDelivery }) => {
+      emails.push({ email, url, title });
+      onDelivery({ deliveryCode });
+      return { success: delivery };
+    } });
   return { service, survey, account, rows, emails, indexes,
     sid: String(survey._id), aid: String(account._id),
     token: () => new URLSearchParams(new URL(emails.at(-1).url).hash.slice(1)).get('token'),
     advance: milliseconds => { time = new Date(+time + milliseconds); },
-    failDelivery: () => { delivery = false; },
+    failDelivery: code => { delivery = false; deliveryCode = code; },
+    restoreDelivery: () => { delivery = true; deliveryCode = undefined; },
     failWrites: value => { writeError = value; },
   };
 }
@@ -155,6 +160,18 @@ test('only existing active alumni can be invited and malformed ids never reach M
   f.account.role = 'alumni'; f.account.sourceIsActive = false;
   await assert.rejects(f.service.send(f.sid, f.aid), error => error.status === 400);
   assert.equal(f.emails.length, 0);
+});
+
+test('the admin can see the provider configuration failure after refresh and retry the recipient', async () => {
+  const f = fixture();
+  f.failDelivery('EIPNOTALLOWED');
+  const result = await f.service.send(f.sid, f.aid);
+  assert.match(result.message, /Brevo blocked this server/);
+  assert.equal((await f.service.list(f.sid))[0].message, result.message);
+  assert.equal(canInviteRecipient(result), true);
+  f.restoreDelivery();
+  assert.equal((await f.service.send(f.sid, f.aid)).status, 'sent');
+  assert.equal((await f.service.list(f.sid))[0].message, undefined);
 });
 
 test('concurrent send attempts share a lease and send only one email', async () => {

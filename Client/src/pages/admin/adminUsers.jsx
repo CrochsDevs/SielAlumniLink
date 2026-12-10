@@ -566,7 +566,7 @@ export default function AdminUsers() {
                     <div className="users-actions-menu" onClick={() => { toolsMenu.current.open = false; }}>
                       <button type="button" onClick={() => setSyncOpen(true)}><DatabaseZap size={16} /> Sync CAIS</button>
                       <button type="button" onClick={() => setImportOpen(true)}><UserPlus size={16} /> Import users</button>
-                      <button type="button" onClick={() => navigate('/admin/surveys/send?from=users')}><Mail size={16} /> Send tracer study</button>
+                      <button type="button" onClick={() => navigate('/admin/surveys/send?from=users')}><Mail size={16} /> Send survey</button>
                     </div>
                   </details>
                 </div>
@@ -817,7 +817,7 @@ export default function AdminUsers() {
                                       : u.invitationStatus === "not_sent" ? "Send invitation" : "Resend invitation"}
                                   </AdminButton>
                                 )}
-                                {u.role === Roles.ALUMNI && u.authId && <AdminButton onClick={() => navigate(`/admin/surveys/send?from=users&authId=${encodeURIComponent(u.authId)}`)} aria-label={`Send tracer study to ${u.name}`}><Mail size={14} /> Send study</AdminButton>}
+                                {u.role === Roles.ALUMNI && u.authId && <AdminButton onClick={() => navigate(`/admin/surveys/send?from=users&authId=${encodeURIComponent(u.authId)}`)} aria-label={`Send survey to ${u.name}`}><Mail size={14} /> Send survey</AdminButton>}
                                 </div>
                               </td>
                           </tr>

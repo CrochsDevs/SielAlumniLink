@@ -4,6 +4,29 @@ import app from './app.js';
 import { frontendOrigins } from '../config/cors.js';
 import { Collection } from 'mongodb';
 
+test('survey requests during startup receive a readable 503 from allowed browser origins', async () => {
+  app.locals.starting = true;
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/api/surveys/share/aaaaaaaaaaaaaaaaaaaaaaaa`;
+  try {
+    const origin = frontendOrigins[0];
+    const response = await fetch(url, { headers: { Origin: origin } });
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
+    assert.equal(response.headers.get('retry-after'), '2');
+    assert.match((await response.json()).message, /server is starting/i);
+
+    const denied = await fetch(url, { headers: { Origin: 'https://unauthorized.example' } });
+    assert.equal(denied.status, 503);
+    assert.equal(denied.headers.get('access-control-allow-origin'), null);
+  } finally {
+    delete app.locals.starting;
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test('browser preflight allows credentialed group-name PATCH requests', async () => {
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));

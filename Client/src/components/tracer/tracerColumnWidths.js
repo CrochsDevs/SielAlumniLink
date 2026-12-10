@@ -1,0 +1,15 @@
+export const TRACER_COLUMN_WIDTH = {
+  actions: 160,
+  alignment: 210,
+  date: 190,
+  duties: 340,
+  expectedCompletion: 200,
+  income: 180,
+  location: 260,
+  month: 180,
+  organization: 260,
+  period: 180,
+  position: 260,
+  sector: 200,
+  status: 150,
+};

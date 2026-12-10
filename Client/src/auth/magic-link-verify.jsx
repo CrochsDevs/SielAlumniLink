@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { evaluationIdFromSearch, evaluationPath } from "../utils/evaluationLink";
+import { roleDashboardPath } from "../utils/roles";
 
 import GraduationCapLoader from "../components/ui/GraduationCapLoader";
 
@@ -30,7 +31,7 @@ const MagicLinkVerification = () => {
     verifyMagicLink(token).then((result) => {
       if (result.success) {
         setStatus("success");
-        const destination = evaluationId && result.user?.role !== "admin" ? evaluationPath(evaluationId) : "/";
+        const destination = evaluationId && result.user?.role !== "admin" ? evaluationPath(evaluationId) : roleDashboardPath(result.user?.role);
         const setupPath = evaluationId ? `/setup-password?evaluation=${encodeURIComponent(evaluationId)}` : "/setup-password";
         navigate(result.user?.passwordSetupRequired ? setupPath : destination, {
           replace: true,

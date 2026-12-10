@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { isWorking, matchesEmploymentRole } from '../../../Shared/employment-history.js';
+import { formatStudyProgram, normalizeStudyCourse, STUDY_COURSE_HINT, STUDY_LEVELS } from '../../../Shared/study-program.js';
+import { COUNTRY_CODES, formatEmploymentAddress, PHILIPPINES } from '../../../Shared/employment-address.js';
 
 export const EMPLOYMENT_STATUSES = ['Employed', 'Self-employed', 'Unemployed', 'Studying'];
-export const isWorking = status => status === 'Employed' || status === 'Self-employed';
+export { isWorking, matchesEmploymentRole };
 const fail = message => { throw Object.assign(new Error(message), { status: 400 }); };
 const text = (value, label, required = false) => {
   if (value == null && !required) return '';
@@ -15,10 +18,57 @@ const month = (value, label, required = false) => {
 };
 const jobMonth = value => typeof value === 'string' ? value.slice(0, 7) : '';
 
-export function employmentState(profile) {
+export function employmentAddress(value) {
+  if (!value || !COUNTRY_CODES.includes(value.country)) fail('Select a country from the list.');
+  const address = { country: value.country };
+  if (value.country === PHILIPPINES) {
+    address.province = text(value.province, 'Province or region', true);
+    address.city = text(value.city, 'City or municipality');
+  }
+  return address;
+}
+
+const manilaMonth = now => new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 7);
+
+export function validateStudyDetails(data, now) {
+  const studySchool = text(data.studySchool, 'School or university', true);
+  if (!STUDY_LEVELS.some(level => level.value === data.studyLevel)) fail('Select a degree level from the list.');
+  const studyCourse = normalizeStudyCourse(data.studyCourse);
+  if (!studyCourse) fail(STUDY_COURSE_HINT);
+  const startDate = month(data.studyStartMonth, 'Study start month', true);
+  if (startDate > manilaMonth(now)) fail('Start month cannot be in the future');
+  const expectedCompletionMonth = month(data.studyExpectedCompletionMonth, 'Expected completion month');
+  if (expectedCompletionMonth && expectedCompletionMonth < startDate) fail('Expected completion month must be on or after the study start month.');
+  return { studySchool, studyLevel: data.studyLevel, studyCourse, startDate, expectedCompletionMonth };
+}
+
+export function validateUnemploymentDetails(data, now) {
+  const startDate = month(data.unemployedSince, 'Unemployed since');
+  if (startDate > manilaMonth(now)) fail('Start month cannot be in the future');
+  return { startDate, jobPreference: text(data.jobPreference, 'Job or industry sought') };
+}
+
+export function employmentState(profile, { includeUpdates = false } = {}) {
   const history = (Array.isArray(profile.employmentHistory) ? profile.employmentHistory : []).filter(job => job && typeof job === 'object');
-  const current = history.filter(job => job.current === true).sort((a, b) => jobMonth(b.startDate).localeCompare(jobMonth(a.startDate)))[0];
+  const updates = Array.isArray(profile.employmentUpdates) ? profile.employmentUpdates : [];
+  let current = history.filter(job => job.current === true).sort((a, b) => jobMonth(b.startDate).localeCompare(jobMonth(a.startDate)))[0];
   const status = EMPLOYMENT_STATUSES.includes(profile.employmentStatus) ? profile.employmentStatus : current ? 'Employed' : 'Not reported';
+  if (isWorking(status) && current && !current.location?.trim()) {
+    const matchingAddress = job => job !== current &&
+      matchesEmploymentRole(job, current.company, current.position || current.role) &&
+      jobMonth(job.startDate) === jobMonth(current.startDate) && (job.address || job.location?.trim());
+    const previous = current.address ? current : jobMonth(current.startDate) &&
+      (updates.findLast(matchingAddress) || history.findLast(matchingAddress));
+    if (previous) {
+      const index = history.indexOf(current);
+      current = { ...current, location: previous.address ? formatEmploymentAddress(previous.address) : previous.location,
+        ...(previous.address ? { address: previous.address } : {}),
+      };
+      history[index] = current;
+    }
+  }
+  const revision = [status, history];
+  if (updates.length) revision.push(updates.at(-1)._id);
   return {
     employmentStatus: status,
     currentCompany: isWorking(status) ? current?.company || '' : '',
@@ -27,7 +77,8 @@ export function employmentState(profile) {
     location: isWorking(status) ? current?.location || '' : '',
     startDate: isWorking(status) ? jobMonth(current?.startDate) : '',
     employmentHistory: history,
-    historyRevision: createHash('sha256').update(JSON.stringify([status, history])).digest('hex'),
+    ...(includeUpdates ? { employmentUpdates: updates, companyAddress: isWorking(status) ? current?.address || null : null } : {}),
+    historyRevision: createHash('sha256').update(JSON.stringify(revision)).digest('hex'),
     employmentUpdatedAt: profile.employmentUpdatedAt || null,
   };
 }
@@ -86,12 +137,12 @@ export function updateEmployment(profile, data, now = new Date()) {
   const company = working ? text(data.currentCompany, 'Current company / business', true) : '';
   const position = working ? text(data.position, 'Position', true) : '';
   const industry = working ? text(data.industry, 'Industry', true) : '';
-  const location = working ? text(data.location, 'Location') : '';
+  const address = working && data.companyAddress !== undefined ? employmentAddress(data.companyAddress) : null;
   const startDate = working ? month(data.startDate, 'Start month', true) : '';
   const effectiveMonth = now.toISOString().slice(0, 7);
   if (startDate > effectiveMonth) fail('Start month cannot be in the future');
   const history = employmentState(profile).employmentHistory.map(job => ({ ...job }));
-  const currentIndex = history.findIndex(job => job.current === true && job.company === company && (job.position || job.role) === position);
+  const currentIndex = history.findIndex(job => job.current === true && matchesEmploymentRole(job, company, position));
   const sameRole = working && currentIndex !== -1;
   // Correcting a start month keeps the same role. New companies or positions create a new step.
   for (let index = 0; index < history.length; index++) {
@@ -101,11 +152,38 @@ export function updateEmployment(profile, data, now = new Date()) {
     history[index] = { ...history[index], current: false, endDate, updatedAt: now };
   }
   if (working) {
-    const job = { company, position, industry, location, startDate, endDate: '', current: true, updatedAt: now };
-    if (sameRole) history[currentIndex] = { ...history[currentIndex], ...job };
+    const previousLocation = history[currentIndex]?.location || '';
+    const location = address ? formatEmploymentAddress(address) : data.location === undefined ? previousLocation : text(data.location, 'Location');
+    const job = { company, position, industry, location, startDate, endDate: '', current: true, employmentStatus: data.employmentStatus, updatedAt: now };
+    if (address) job.address = address;
+    if (sameRole) {
+      const existing = history[currentIndex];
+      history[currentIndex] = { ...existing, ...job };
+      if (!address && location !== existing.location) delete history[currentIndex].address;
+    }
     else history.push({ _id: randomUUID(), ...job, createdAt: now });
   }
   return { employmentStatus: data.employmentStatus, employmentHistory: history, employmentUpdatedAt: now };
+}
+
+export function recordEmploymentUpdate(profile, data, now = new Date()) {
+  const update = updateEmployment(profile, data, now);
+  const { employmentUpdates, employmentStatus, currentCompany, position, industry, location, startDate, companyAddress } =
+    employmentState({ ...profile, ...update }, { includeUpdates: true });
+  const entry = { _id: randomUUID(), savedAt: now, employmentStatus, company: currentCompany, position, industry, location, startDate };
+  if (companyAddress) entry.address = companyAddress;
+  if (employmentStatus === 'Studying') {
+    const { expectedCompletionMonth, ...details } = validateStudyDetails(data, now);
+    Object.assign(entry, details);
+    if (expectedCompletionMonth) entry.expectedCompletionMonth = expectedCompletionMonth;
+    if (data.schoolAddress !== undefined) {
+      entry.address = employmentAddress(data.schoolAddress);
+      entry.location = formatEmploymentAddress(entry.address);
+    }
+  } else if (employmentStatus === 'Unemployed') {
+    Object.assign(entry, validateUnemploymentDetails(data, now));
+  }
+  return { ...update, employmentUpdates: [...employmentUpdates, entry] };
 }
 
 export function addPastEmployment(profile, data, now = new Date()) {
@@ -127,6 +205,14 @@ export function employmentReport(profiles, { batch, program } = {}) {
   let employed = 0;
   const alumni = filtered.map(profile => {
     const state = employmentState(profile);
+    const latest = profile.employmentUpdates?.at(-1);
+    const studies = state.employmentStatus === 'Studying' && latest?.employmentStatus === 'Studying' ? {
+      school: latest.studySchool || '',
+      program: formatStudyProgram(latest.studyLevel, latest.studyCourse) || latest.studyProgram || '',
+      startDate: latest.startDate || '',
+      ...(latest.expectedCompletionMonth ? { expectedCompletionMonth: latest.expectedCompletionMonth } : {}),
+      ...(latest.location ? { location: latest.location } : {}),
+    } : null;
     statusDistribution.find(item => item.status === state.employmentStatus).count++;
     if (isWorking(state.employmentStatus)) {
       employed++;
@@ -143,9 +229,10 @@ export function employmentReport(profiles, { batch, program } = {}) {
         toCompany: job.company || '', toPosition: job.position || job.role || '', startDate: jobMonth(job.startDate),
         companyChanged: previous.company !== job.company, positionChanged: (previous.position || previous.role) !== (job.position || job.role) };
     });
-    return { _id: profile._id, name: profile.name || 'Alumni', email: profile.email || '',
+    return { _id: profile._id, authId: profile.authId, name: profile.name || 'Alumni', email: profile.email || '',
+      hasEmploymentHistory: Boolean(history.length || latest || profile.hasTracerResponse),
       profilePicture: typeof profile.profilePicture === 'string' ? profile.profilePicture : null,
-      batch: profile.batch || '', program: profile.program || '', ...state, employmentHistory: history, transitions };
+      batch: profile.batch || '', program: profile.program || '', ...state, employmentHistory: history, transitions, studies };
   });
   const reported = filtered.length - statusDistribution.find(item => item.status === 'Not reported').count;
   const percentage = (count, total) => total ? Math.round(count / total * 1000) / 10 : 0;

@@ -234,12 +234,6 @@
 .admin-overview .tracer-donut-center small { margin-top: 5px; color: var(--card-muted); font-size: 10px; }
 .admin-overview .tracer-canvas-wrap { position: relative; min-width: 0; }
 .admin-overview .tracer-graph-scroll { max-height: 440px; overflow-y: auto; }
-.admin-overview .tracer-insight-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.admin-overview .tracer-insight-stats > div { min-width: 0; padding: 16px 18px; border: 1px solid var(--card-border); border-radius: var(--panel-radius); background: var(--card-surface); box-shadow: var(--dashboard-shadow); }
-.admin-overview .tracer-insight-stats dt { font-size: 11px; color: var(--card-muted); }
-.admin-overview .tracer-insight-stats dd { margin-top: 12px; color: var(--card-ink); font-size: 28px; font-weight: 600; letter-spacing: -.7px; }
-.admin-overview .tracer-insight-stats dd small { margin-left: 2px; font-size: 17px; }
-.admin-overview .tracer-insight-stats span { display: block; margin-top: 5px; color: var(--card-muted); font-size: 10px; line-height: 1.6; }
 .admin-overview .tracer-chart-empty { display: grid; place-items: center; min-height: 240px; font-size: 12px; color: var(--card-muted); }
 .admin-overview .tracer-data-scroll { overflow: auto; max-height: 260px; margin-top: 10px; }
 .admin-overview .tracer-data-scroll table { width: 100%; text-align: left; }
@@ -276,7 +270,6 @@
   .admin-overview .tracer-charts-grid > .dashboard-card:not(.tracer-program-chart) > .dashboard-chart-data { align-self: start; }
 }
 @media (max-width: 767px) {
-  .admin-overview .tracer-insight-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-overview .tracer-charts-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-overview .dashboard-visuals { grid-template-columns: 1fr; }
   .admin-overview .dashboard-operations { grid-template-columns: 1fr 1fr; gap: 12px; }

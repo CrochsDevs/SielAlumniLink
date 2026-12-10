@@ -15,7 +15,7 @@ const menuGroups = [
     { to: "/alumni", label: "Alumni Feed", icon: Newspaper, end: true, aliases: ["/feed"] },
   ] },
   { label: "Career & Growth", items: [
-    { to: "/alumni/career", label: "Career", icon: Briefcase },
+    { to: "/alumni/career", label: "Job Opportunities", icon: Briefcase },
     { to: "/alumni/employment", label: "Employment", icon: Briefcase },
     { to: "/alumni/mentorship", label: "Mentorship", icon: ClipboardList },
   ] },
@@ -24,7 +24,7 @@ const menuGroups = [
     { to: "/alumni/events", label: "Events", icon: CalendarDays },
     { to: "/student/certificate", label: "Certificates", icon: Trophy },
     { to: "/activities", label: "Activities", icon: LayoutGrid },
-    { to: "/alumni/surveys", label: "Tracer Study", icon: FileText },
+    { to: "/alumni/surveys", label: "General Survey", icon: FileText },
     { to: "/alumni/requests", label: "Requests", icon: UserPlus },
     { to: "/alumni/message", label: "Messages", icon: MessageSquare },
   ] },
