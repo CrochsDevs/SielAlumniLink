@@ -35,14 +35,9 @@ export default function AlumniPublicNav({ onHome = false }) {
       <a href={onHome ? "#home" : "/"} aria-current={onHome ? "page" : undefined}>
         Home
       </a>
-      <a
-        href="/success-stories"
-        aria-current={onHome ? undefined : "page"}
-        target={onHome ? "_blank" : undefined}
-        rel={onHome ? "noopener noreferrer" : undefined}
-      >
-        Success stories{onHome && <span className="sr-only"> (opens in a new tab)</span>}
-      </a>
+      <Link to="/success-stories" aria-current={onHome ? undefined : "page"}>
+        Success stories
+      </Link>
       <a href="https://alumni.clsu.edu.ph/">
         Alumni association <ArrowUpRight size={14} aria-hidden="true" />
       </a>
