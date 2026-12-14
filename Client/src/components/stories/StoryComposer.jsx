@@ -21,6 +21,7 @@ export default function StoryComposer({ post, onClose, onPublished }) {
     advice: post?.details?.story?.advice || "",
     body: post?.body || "",
     audience: post?.audience || "public",
+    showOnHomepage: post?.details?.showOnHomepage === true,
   });
   const [photo, setPhoto] = useState(() =>
     post?.images?.[0]
@@ -34,6 +35,8 @@ export default function StoryComposer({ post, onClose, onPublished }) {
   const pending = useRef(false);
   const uploadPending = useRef(false);
   const photoInput = useRef(null);
+  const additionalPhotos = post?.images?.slice(1) ?? [];
+  const hasPhoto = Boolean(photo) || additionalPhotos.length > 0;
   const change = (key, value) =>
     setForm((previous) => ({ ...previous, [key]: value }));
   const addPhoto = async (event) => {
@@ -104,6 +107,10 @@ export default function StoryComposer({ post, onClose, onPublished }) {
       );
       return;
     }
+    if (!hasPhoto) {
+      setError("Attach at least one photo to your success story.");
+      return;
+    }
     const body = legacy
       ? form.body.trim()
       : sections.map(([label, value]) => `${label}\n${value.trim()}`).join("\n\n");
@@ -122,6 +129,7 @@ export default function StoryComposer({ post, onClose, onPublished }) {
         body,
         details: {
           ...post?.details,
+          showOnHomepage: form.audience === "public" && form.showOnHomepage,
           ...(!legacy && {
             story: {
               topic: form.topic,
@@ -133,7 +141,7 @@ export default function StoryComposer({ post, onClose, onPublished }) {
         },
         images: [
           ...(photo ? [{ id: photo.id, alt: photoAlt.trim() }] : []),
-          ...(post?.images?.slice(1) || []).map(({ id, alt }) => ({ id, alt })),
+          ...additionalPhotos.map(({ id, alt }) => ({ id, alt })),
         ],
       };
       const response = editing
@@ -195,7 +203,7 @@ export default function StoryComposer({ post, onClose, onPublished }) {
               className={input}
             />
           </label>
-          {(legacy ? [["body", "Your success story", "Share your experience."]] : [
+          {(legacy ? [["body", "Story description (required)", "Share your experience."]] : [
             [
               "journey",
               "Career journey",
@@ -216,6 +224,7 @@ export default function StoryComposer({ post, onClose, onPublished }) {
               {label}
               <textarea
                 aria-label={label}
+                required={legacy}
                 value={form[key]}
                 onChange={(event) => change(key, event.target.value)}
                 rows={3}
@@ -226,8 +235,7 @@ export default function StoryComposer({ post, onClose, onPublished }) {
             </label>
           ))}
           {!legacy && <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Complete any of the three sections, or tell your story through all
-            of them.
+            Complete at least one section for your story description.
           </p>}
           <div className="rounded-xl border border-dashed border-zinc-300 p-4 dark:border-zinc-700">
             <input
@@ -276,7 +284,7 @@ export default function StoryComposer({ post, onClose, onPublished }) {
               >
                 <ImagePlus size={18} />
                 Add a cover photo{" "}
-                <span className="font-normal text-zinc-400">(optional)</span>
+                {!hasPhoto && <span className="font-normal">(at least 1 photo required)</span>}
               </button>
             )}
           </div>
@@ -289,6 +297,16 @@ export default function StoryComposer({ post, onClose, onPublished }) {
               Choose Public so students and alumni across the portal can read
               your story.
             </p>
+            {form.audience === "public" && (
+              <label className="mt-3 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.showOnHomepage}
+                  onChange={(event) => change("showOnHomepage", event.target.checked)}
+                />
+                Show on the public Success Stories page
+              </label>
+            )}
           </div>
           {uploading && (
             <p role="status" className="text-xs text-zinc-500">

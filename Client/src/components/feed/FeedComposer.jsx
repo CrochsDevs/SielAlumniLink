@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Briefcase,
   CalendarDays,
+  ChevronDown,
   Globe,
   HandHeart,
   ImagePlus,
@@ -54,23 +55,22 @@ export function AudienceSelect({
             ? "All users in the portal can see this post"
             : "Only your accepted connections can see this post"
         }
-        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-zinc-300 px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:border-zinc-600 dark:text-zinc-300"
+        className="relative inline-flex max-w-full items-center text-xs font-semibold text-zinc-600 dark:text-zinc-300"
       >
-        {value === "public" ? (
-          <Globe size={14} aria-hidden="true" />
-        ) : (
-          <Users size={14} aria-hidden="true" />
-        )}
+        <span className="pointer-events-none absolute left-2.5" aria-hidden="true">
+          {value === "public" ? <Globe size={14} /> : <Users size={14} />}
+        </span>
         <select
           aria-label="Post audience"
           disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="max-w-full cursor-pointer bg-transparent pr-1 outline-none disabled:opacity-50 dark:[&>option]:bg-zinc-900"
+          className="max-w-full cursor-pointer appearance-none rounded-full border border-zinc-300 bg-transparent py-1 pl-8 pr-8 !shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:[&>option]:bg-zinc-900"
         >
           {!privateOnly && <option value="public">Anyone</option>}
           <option value="connections">Connections only</option>
         </select>
+        <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-2.5" />
       </label>
     );
   return (
@@ -166,11 +166,38 @@ export default function FeedComposer({
     title: initialPost?.title || "",
     body: initialPost?.body || "",
     audience: initialPost?.audience || "public",
-    details: { ...initialPost?.details, ...(initialPost?.type === "event" ? Object.fromEntries(["startAt", "endAt"].map(key => [key, initialPost.details[key] ? new Date(new Date(initialPost.details[key]).getTime() - new Date(initialPost.details[key]).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""])) : {}) },
+    details: {
+      ...initialPost?.details,
+      ...(initialPost?.type === "event"
+        ? Object.fromEntries(
+            ["startAt", "endAt"].map((key) => [
+              key,
+              initialPost.details[key]
+                ? new Date(
+                    new Date(initialPost.details[key]).getTime() -
+                      new Date(initialPost.details[key]).getTimezoneOffset() *
+                        60000,
+                  )
+                    .toISOString()
+                    .slice(0, 16)
+                : "",
+            ]),
+          )
+        : {}),
+    },
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [photos, setPhotos] = useState(() => (initialPost?.images || []).map(image => ({ key: image.id, asset: image, preview: postImageUrl(image), alt: image.alt, status: "uploaded", existing: true })));
+  const [photos, setPhotos] = useState(() =>
+    (initialPost?.images || []).map((image) => ({
+      key: image.id,
+      asset: image,
+      preview: postImageUrl(image),
+      alt: image.alt,
+      status: "uploaded",
+      existing: true,
+    })),
+  );
   const [showMedia, setShowMedia] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const pending = useRef(false);
@@ -188,6 +215,17 @@ export default function FeedComposer({
   const unreadyPhotos = photos.some(
     (photo) => !photo.asset || photo.status === "removing",
   );
+  const isStory = type === "story";
+  const hasStoryDescription = draft.details.story
+    ? [
+        draft.details.story.journey,
+        draft.details.story.achievements,
+        draft.details.story.advice,
+      ].some((section) => section?.trim())
+    : Boolean(draft.body.trim());
+  const storyIncomplete =
+    isStory &&
+    (!draft.title.trim() || !hasStoryDescription || photos.length === 0);
   useEffect(() => {
     const urls = previewUrls.current;
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
@@ -335,7 +373,8 @@ export default function FeedComposer({
   };
   const publish = async (e) => {
     e.preventDefault();
-    if (pending.current || uploading || unreadyPhotos) return;
+    if (pending.current || uploading || unreadyPhotos || storyIncomplete)
+      return;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -344,7 +383,11 @@ export default function FeedComposer({
         id: photo.asset.id,
         alt: photo.alt,
       }));
-      const details = { ...draft.details };
+      const { showOnHomepage, ...details } = draft.details;
+      if (type === "story") {
+        details.showOnHomepage =
+          draft.audience === "public" && showOnHomepage === true;
+      }
       if (type === "event") {
         details.startAt = new Date(details.startAt).toISOString();
         details.endAt = details.endAt
@@ -352,7 +395,9 @@ export default function FeedComposer({
           : null;
       }
       const payload = { ...draft, type, details, images };
-      const res = initialPost ? await api.put(`/feed/${initialPost._id}`, payload) : await api.post("/feed", payload);
+      const res = initialPost
+        ? await api.put(`/feed/${initialPost._id}`, payload)
+        : await api.post("/feed", payload);
       setDraft({ title: "", body: "", audience: "public", details: {} });
       previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
       previewUrls.current.clear();
@@ -372,57 +417,64 @@ export default function FeedComposer({
   };
   return (
     <>
-      {!initialPost && <div className="rounded-2xl border border-brand/10 bg-white p-3 shadow-sm dark:bg-zinc-900">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 text-brand">
-            <ProfileAvatar user={user} fallback="A" />
+      {!initialPost && (
+        <div className="rounded-2xl border border-brand/10 bg-white p-3 shadow-sm dark:bg-zinc-900">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 text-brand">
+              <ProfileAvatar user={user} fallback="A" />
+            </div>
+            <button
+              type="button"
+              onClick={() => open(defaultType)}
+              className="min-w-0 flex-1 rounded-2xl border border-zinc-300 px-3 py-3 text-left text-sm text-zinc-500 hover:border-brand sm:px-4 dark:border-zinc-700 dark:text-zinc-400"
+            >
+              {defaultType === "story"
+                ? "Share your success story and inspire others…"
+                : defaultType === "event"
+                  ? "Share an event with your network…"
+                  : "Share an update with your network…"}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => open(defaultType)}
-            className="min-w-0 flex-1 rounded-2xl border border-zinc-300 px-3 py-3 text-left text-sm text-zinc-500 hover:border-brand sm:px-4 dark:border-zinc-700 dark:text-zinc-400"
-          >
-            {defaultType === "story"
-              ? "Share your success story and inspire others…"
-              : defaultType === "event"
-                ? "Share an event with your network…"
-                : "Share an update with your network…"}
-          </button>
+          <div className="mt-2 flex flex-wrap gap-1">
+            <button
+              type="button"
+              onClick={() => open(defaultType, true)}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-zinc-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <ImagePlus size={18} className="text-brand" />
+              Photo
+            </button>
+            {kinds
+              .filter((kind) => !fixedType || kind.type === fixedType)
+              .map((kind) => (
+                <button
+                  key={kind.type}
+                  type="button"
+                  onClick={() =>
+                    kind.path &&
+                    fixedType !== kind.type &&
+                    user?.role !== "admin"
+                      ? navigate(kind.path)
+                      : open(kind.type)
+                  }
+                  className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-zinc-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                >
+                  <kind.Icon size={16} className="text-brand" />
+                  {kind.label}
+                </button>
+              ))}
+          </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-1">
-          <button
-            type="button"
-            onClick={() => open(defaultType, true)}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-zinc-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <ImagePlus size={18} className="text-brand" />
-            Photo
-          </button>
-          {kinds
-            .filter((kind) => !fixedType || kind.type === fixedType)
-            .map((kind) => (
-              <button
-                key={kind.type}
-                type="button"
-                onClick={() =>
-                  kind.path && fixedType !== kind.type && user?.role !== "admin"
-                    ? navigate(kind.path)
-                    : open(kind.type)
-                }
-                className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-zinc-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                <kind.Icon size={16} className="text-brand" />
-                {kind.label}
-              </button>
-            ))}
-        </div>
-      </div>}
+      )}
       {type && (
         <FeedDialog
           composer
           title={initialPost ? "Edit post" : "Create a post"}
           busy={busy}
-          onClose={() => { setType(null); onClose?.(); }}
+          onClose={() => {
+            setType(null);
+            onClose?.();
+          }}
           header={
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 text-lg font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
@@ -448,8 +500,8 @@ export default function FeedComposer({
             <fieldset disabled={busy} className="min-w-0">
               <div className="space-y-4 px-5 pb-6 pt-3 sm:px-6">
                 {type !== "update" && (
-                  <label className="block text-sm">
-                    {type === "story" ? "Story title" : "Title"}
+                  <label className="grid gap-2 text-sm">
+                    {isStory ? "Story title" : "Title"}
                     <input
                       required
                       maxLength={200}
@@ -461,28 +513,56 @@ export default function FeedComposer({
                     />
                   </label>
                 )}
-                {initialPost?.details?.story ? <div className="space-y-3">{["journey", "achievements", "advice"].map(key => <label key={key} className="block text-sm capitalize">{key}<textarea rows={4} maxLength={5000} value={draft.details.story[key] || ""} onChange={event => setDraft(prev => ({ ...prev, details: { ...prev.details, story: { ...prev.details.story, [key]: event.target.value } } }))} className={fieldClass} /></label>)}</div> : <label className="block">
-                  <span className="sr-only">
-                    {type === "story" ? "Your success story" : "Post details"}
-                  </span>
-                  <textarea
-                    ref={postText}
-                    autoFocus
-                    required={type !== "update" || photos.length === 0}
-                    maxLength={10000}
-                    rows={6}
-                    value={draft.body}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, body: e.target.value }))
-                    }
-                    placeholder={
-                      type === "story"
-                        ? "Share your journey and inspire your network…"
-                        : "What do you want to talk about?"
-                    }
-                    className="min-h-[200px] w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-lg leading-8 text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-zinc-100 dark:placeholder:text-zinc-400"
-                  />
-                </label>}
+                {initialPost?.details?.story ? (
+                  <div className="space-y-3">
+                    {["journey", "achievements", "advice"].map((key) => (
+                      <label key={key} className="grid gap-2 text-sm capitalize">
+                        {key}
+                        <textarea
+                          rows={4}
+                          maxLength={5000}
+                          value={draft.details.story[key] || ""}
+                          onChange={(event) =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              details: {
+                                ...prev.details,
+                                story: {
+                                  ...prev.details.story,
+                                  [key]: event.target.value,
+                                },
+                              },
+                            }))
+                          }
+                          className={fieldClass}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <label className="block">
+                    <span className={isStory ? "mb-2 block text-sm" : "sr-only"}>
+                      {isStory ? "Story description" : "Post details"}
+                    </span>
+                    <textarea
+                      ref={postText}
+                      autoFocus
+                      required={type !== "update" || photos.length === 0}
+                      maxLength={10000}
+                      rows={6}
+                      value={draft.body}
+                      onChange={(e) =>
+                        setDraft((prev) => ({ ...prev, body: e.target.value }))
+                      }
+                      placeholder={
+                        type === "story"
+                          ? "Share your journey and inspire your network…"
+                          : "What do you want to talk about?"
+                      }
+                      className="min-h-[200px] w-full resize-none overflow-hidden border-0 bg-transparent px-4 py-3 text-lg leading-8 text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-zinc-100 dark:placeholder:text-zinc-400"
+                    />
+                  </label>
+                )}
                 <div
                   className={
                     showMedia || photos.length ? "space-y-3" : "hidden"
@@ -527,7 +607,11 @@ export default function FeedComposer({
                             {photo.status === "uploading" && (
                               <>
                                 <span>Uploading… {photo.percent}%</span>
-                                <ProgressBar value={photo.percent} label="Photo upload progress" className="mt-2" />
+                                <ProgressBar
+                                  value={photo.percent}
+                                  label="Photo upload progress"
+                                  className="mt-2"
+                                />
                               </>
                             )}
                             {photo.status === "uploaded" && "Photo ready"}
@@ -687,6 +771,11 @@ export default function FeedComposer({
                     >
                       <ImageUp size={24} />
                     </button>
+                    {isStory && photos.length === 0 && (
+                      <span className="text-xs text-zinc-600 dark:text-zinc-300">
+                        At least 1 photo required
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => setShowEmoji((prev) => !prev)}
@@ -720,6 +809,18 @@ export default function FeedComposer({
                     </label>
                   )}
                 </div>
+                {type === "story" && draft.audience === "public" && (
+                  <label className="mb-3 flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={draft.details.showOnHomepage === true}
+                      onChange={(event) =>
+                        detail("showOnHomepage", event.target.checked)
+                      }
+                    />
+                    Show on the public Success Stories page
+                  </label>
+                )}
                 <div className="flex items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
                   <p className="min-w-0 text-xs text-zinc-500 dark:text-zinc-400">
                     {uploading
@@ -733,7 +834,9 @@ export default function FeedComposer({
                       busy ||
                       uploading ||
                       unreadyPhotos ||
-                      (!draft.body.trim() &&
+                      storyIncomplete ||
+                      (!isStory &&
+                        !draft.body.trim() &&
                         (type !== "update" || photos.length === 0))
                     }
                     className="min-h-10 shrink-0 rounded-full bg-[#0a66c2] px-6 py-2 text-sm font-semibold text-white transition hover:bg-[#004182] disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"

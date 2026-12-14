@@ -32,7 +32,8 @@ export const validatePost = (input) => {
     return { id: image.id.toLowerCase(), alt: text(image.alt, 'Image description', 300) };
   });
   if (new Set(images.map(image => image.id)).size !== images.length) fail(400, 'Remove duplicate image attachments');
-  let body = text(input.body, 'Post', 10000, !(type === 'story' && input.details?.story !== undefined) && (type !== 'update' || images.length === 0));
+  let body = text(input.body, type === 'story' ? 'Story description' : 'Post', 10000,
+    !(type === 'story' && input.details?.story !== undefined) && (type !== 'update' || images.length === 0));
   const details = {
     organization: text(input.details?.organization, 'Organization', 200, ['referral', 'hiring'].includes(type)),
     location: text(input.details?.location, 'Location', 200, type === 'event'),
@@ -44,8 +45,9 @@ export const validatePost = (input) => {
     if (!STORY_TOPICS.includes(story.topic)) fail(400, 'Choose Career Journey, Professional Achievement, or Advice');
     details.story = { topic: story.topic, journey: text(story.journey, 'Career journey', 5000),
       achievements: text(story.achievements, 'Professional achievements', 5000), advice: text(story.advice, 'Advice', 5000) };
-    body = text(storyBody(details.story), 'Story', 10000, true);
+    body = text(storyBody(details.story), 'Story description', 10000, true);
   }
+  if (type === 'story' && images.length === 0) fail(400, 'Attach at least one photo to your success story');
   if (details.link) {
     let url;
     try { url = new URL(details.link); } catch { fail(400, 'Enter a valid opportunity or registration link'); }
@@ -60,6 +62,7 @@ export const validatePost = (input) => {
     details.startAt = start;
     details.endAt = end;
   }
+  if (type === 'story') details.showOnHomepage = audience === 'public' && input.details?.showOnHomepage === true;
   return { type, audience, title, body, details, images };
 };
 

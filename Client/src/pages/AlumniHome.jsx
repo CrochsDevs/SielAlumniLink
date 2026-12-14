@@ -7,48 +7,40 @@ import {
   CalendarDays,
   GraduationCap,
   Megaphone,
-  Search,
   UsersRound,
 } from "lucide-react";
-import { setWorkspaceThemeEnabled } from "../lib/theme";
+import GraduationCapLoader from "../components/ui/GraduationCapLoader";
 import {
   announcementDate,
   getPublicAnnouncements,
 } from "../utils/publicAnnouncements";
 import { announcementUrl } from "../../../Shared/announcement-url.js";
 import AlumniHomeFooter from "./AlumniHomeFooter";
+import AlumniPublicNav, { AlumniPublicSearch, AlumniSignIn } from "./AlumniPublicNav";
 import "./AlumniHome.css";
 
 const services = [
   {
     label: "Alumni community",
     description: "Reconnect with classmates",
-    to: "/feed",
     icon: <UsersRound />,
   },
   {
     label: "Career opportunities",
     description: "Find jobs and referrals",
-    to: "/alumni/career",
     icon: <BriefcaseBusiness />,
   },
   {
     label: "Mentorship",
     description: "Guide CLSU students",
-    to: "/alumni/mentorship",
     icon: <GraduationCap />,
   },
   {
     label: "Alumni events",
     description: "See gatherings and reunions",
-    to: "/alumni/events",
     icon: <CalendarDays />,
   },
 ];
-
-function currentHomeSection() {
-  return window.location.hash === "#news" ? "news" : "home";
-}
 
 function AnnouncementMeta({ createdAt }) {
   return (
@@ -70,17 +62,10 @@ export default function AlumniHome() {
   const [announcementsUnavailable, setAnnouncementsUnavailable] =
     useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeSection, setActiveSection] = useState(currentHomeSection);
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
   const visibleAnnouncements = announcements?.filter(({ title, body }) =>
     `${title} ${body || ""}`.toLocaleLowerCase().includes(normalizedQuery),
   );
-
-  useEffect(() => {
-    const syncSection = () => setActiveSection(currentHomeSection());
-    window.addEventListener("hashchange", syncSection);
-    return () => window.removeEventListener("hashchange", syncSection);
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,7 +80,6 @@ export default function AlumniHome() {
   }, []);
 
   useLayoutEffect(() => {
-    setWorkspaceThemeEnabled(false);
     if (["#news", "#services"].includes(window.location.hash)) {
       document
         .getElementById(window.location.hash.slice(1))
@@ -128,55 +112,26 @@ export default function AlumniHome() {
               CLSU <b>AlumniLink</b>
             </span>
           </Link>
-          <Link className="home-login" to="/login">
-            Sign in <ArrowRight size={16} />
-          </Link>
+          <AlumniSignIn />
         </div>
       </header>
 
       <main>
         <section className="home-navigation" aria-label="AlumniLink navigation">
           <div className="home-width home-navigation-bar">
-            <nav className="home-tabs" aria-label="Homepage navigation">
-              <a
-                href="#home"
-                aria-current={activeSection === "home" ? "location" : undefined}
-              >
-                Home
-              </a>
-              <a
-                href="#news"
-                aria-current={activeSection === "news" ? "location" : undefined}
-              >
-                News &amp; stories
-              </a>
-              <a href="https://alumni.clsu.edu.ph/">
-                Alumni association <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            </nav>
-            <form
-              className="home-news-search"
-              role="search"
-              aria-label="Announcements"
-              onSubmit={(event) => {
-                event.preventDefault();
+            <AlumniPublicNav onHome />
+            <AlumniPublicSearch
+              label="Search announcements"
+              query={searchQuery}
+              onQueryChange={setSearchQuery}
+              onSearch={() => {
                 if (window.location.hash === "#news") {
                   newsSection.current?.scrollIntoView();
                 } else {
                   window.location.hash = "news";
                 }
               }}
-            >
-              <Search size={17} aria-hidden="true" />
-              <input
-                aria-label="Search announcements"
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search announcements"
-              />
-              <button type="submit">Search</button>
-            </form>
+            />
           </div>
         </section>
 
@@ -197,7 +152,7 @@ export default function AlumniHome() {
                 what you’ve learned with the next generation of CLSU graduates.
               </p>
               <a className="home-cta" href="#services">
-                Explore Siel AlumniLink <ArrowRight size={18} />
+                Explore alumni services <ArrowRight size={18} />
               </a>
             </div>
           </div>
@@ -209,26 +164,19 @@ export default function AlumniHome() {
           tabIndex={-1}
           aria-label="Alumni services"
         >
-          <div className="home-width">
-            <div className="home-service-links">
-              {services.map(({ label, description, to, icon }) => (
-                <Link key={to} to={to}>
-                  <span className="home-service-icon" aria-hidden="true">
-                    {icon}
-                  </span>
-                  <span className="home-service-copy">
-                    <strong>{label}</strong>
-                    <small>{description}</small>
-                  </span>
-                  <ArrowRight
-                    className="home-service-arrow"
-                    size={15}
-                    aria-hidden="true"
-                  />
-                </Link>
-              ))}
-            </div>
-          </div>
+          <ul className="home-width home-service-list">
+            {services.map(({ label, description, icon }) => (
+              <li key={label}>
+                <span className="home-service-icon" aria-hidden="true">
+                  {icon}
+                </span>
+                <div className="home-service-copy">
+                  <strong>{label}</strong>
+                  <p>{description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section
@@ -238,11 +186,11 @@ export default function AlumniHome() {
           aria-labelledby="home-news-title"
         >
           <div className="home-row home-news-header">
-            <h2 id="home-news-title">Alumni news &amp; stories</h2>
-            <a href="https://clsu.edu.ph/news-and-updates/archives">
-              More university news <ArrowUpRight size={16} />
-            </a>
+            <h2 id="home-news-title">Alumni news</h2>
           </div>
+          {announcements === null && !announcementsUnavailable && (
+            <GraduationCapLoader label="Loading Alumni News" fullScreen={false} compact />
+          )}
           {announcementsUnavailable && (
             <p className="home-announcements-status">
               Announcements are temporarily unavailable.

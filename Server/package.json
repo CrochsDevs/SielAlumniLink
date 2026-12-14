@@ -24,6 +24,7 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed:users": "node scripts/seed-users.js",
+    "import:public-stories": "node scripts/import-public-stories.js",
     "promote-admin": "node scripts/promote-admin.js",
     "test:community": "node --test --test-isolation=none modules/community/community.test.js",
     "test:community:integration": "node --test --test-force-exit modules/community/community.integration.test.js modules/community/community.delivery.integration.test.js"

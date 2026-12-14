@@ -10,6 +10,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import SurveyChoiceAnswer from "./alumni/SurveyChoiceAnswer";
+import GraduationCapLoader from "../components/ui/GraduationCapLoader";
 import {
   isSurveyAnswerComplete,
   surveyCompletion,
@@ -280,7 +281,13 @@ export default function PublicSurveyAnswer() {
   };
 
   return (
-    <div className={stage === "signin" && survey && !loading ? "public-journey journey-access-page" : "public-journey"}>
+    <div
+      className={
+        stage === "signin" && survey && !loading
+          ? "public-journey journey-access-page"
+          : "public-journey"
+      }
+    >
       <header className="journey-header">
         <div className="journey-brand">
           <img src="/clsu_favicon-transparent.png" alt="CLSU seal" />
@@ -296,11 +303,7 @@ export default function PublicSurveyAnswer() {
       </header>
       <main className="journey-main">
         {loading ? (
-          <section className="journey-state" role="status">
-            <GraduationCap size={42} />
-            <h1>Getting your journey ready</h1>
-            <p>Loading your survey…</p>
-          </section>
+          <GraduationCapLoader label="Loading your survey" fullScreen={false} compact />
         ) : !survey ? (
           <section className="journey-state">
             <LockKeyhole size={42} />
@@ -332,11 +335,19 @@ export default function PublicSurveyAnswer() {
                 <LockKeyhole size={22} aria-hidden="true" />
               </div>
               <div className="journey-access-details">
-                <h2>{googleAvailable ? "Sign in to participate" : "Survey access"}</h2>
+                <h2>
+                  {googleAvailable ? "Sign in to participate" : "Survey access"}
+                </h2>
                 {googleAvailable ? (
-                  <p>Your verified Google email will be recorded with your survey response.</p>
+                  <p>
+                    Your verified Google email will be recorded with your survey
+                    response.
+                  </p>
                 ) : (
-                  <p role="status">Google sign-in is unavailable for this link. Contact the survey administrator.</p>
+                  <p role="status">
+                    Google sign-in is unavailable for this link. Contact the
+                    survey administrator.
+                  </p>
                 )}
               </div>
               {googleAvailable && (

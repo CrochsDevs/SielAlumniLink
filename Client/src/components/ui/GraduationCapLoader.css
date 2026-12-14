@@ -13,13 +13,13 @@
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-.graduation-cap-loader[data-theme="dark"] {
+:where(.dark) .graduation-cap-loader {
   --grad-loader-bg: #131517;
   --grad-loader-ink: #f2f2f2;
   --grad-loader-muted: #7d8389;
 }
 
-.graduation-cap-loader[data-theme="dark"] [data-part="tassel"] path {
+:where(.dark) .graduation-cap-loader [data-part="tassel"] path {
   fill: #a5b4fc;
   stroke: #a5b4fc;
 }
@@ -64,8 +64,7 @@
   animation: graduation-cap-loader-dots 1.6s steps(1, end) infinite;
 }
 
-.graduation-cap-loader--compact,
-.graduation-cap-loader--compact[data-theme="dark"] {
+.graduation-cap-loader--compact {
   --grad-loader-bg: hsl(var(--card));
   --grad-loader-ink: hsl(var(--foreground));
   --grad-loader-muted: hsl(var(--muted-foreground));

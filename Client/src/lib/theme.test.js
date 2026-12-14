@@ -35,6 +35,12 @@ test('saved theme is applied before React paints, including trailing-slash route
     ['/student', 'light', true, false],
     ['/admin', 'system', true, true],
     ['/admin', null, true, true],
+    ['/', 'dark', true, false],
+    ['/success-stories/', 'dark', true, false],
+    ['/stories/story-id', 'system', true, false],
+    ['/announcements/news-id/', 'dark', true, false],
+    ['/survey-share/survey-id/', 'dark', true, false],
+    ['/stories', 'dark', false, true],
     ...['login', 'signup', 'forgot-password', 'verify-magic-link', 'setup-password', 'survey-invitations']
       .map(path => [`/${path}/`, 'dark', true, false]),
   ]) {
@@ -55,6 +61,10 @@ test('startup and session/loading gates preserve dark theme until an explicit li
   try {
     vm.runInNewContext(bootstrap, context);
     const theme = await import('./theme.js');
+    for (const path of ['/', '/success-stories/', '/stories/story-id', '/announcements/news-id', '/survey-share/survey-id']) {
+      assert.equal(theme.isLightThemePage(path), true, path);
+    }
+    assert.equal(theme.isLightThemePage('/stories'), false, 'member stories use the workspace theme');
     theme.initTheme();
     assert.equal(dark(), true, 'startup must not clear the prepaint theme');
     theme.setWorkspaceThemeEnabled(true);

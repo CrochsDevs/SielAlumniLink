@@ -8,6 +8,11 @@ const objectId = (value) => {
   return new ObjectId(value);
 };
 
+const homepageStory = {
+  type: 'story', audience: 'public', originalPostId: null, deletedAt: null,
+  'moderation.blocked': { $ne: true }, 'details.showOnHomepage': true,
+};
+
 export const createFeedService = (db, changed = () => {}, notify = null, community = null) => {
   const posts = db.collection('feed_posts');
   const inspectPost = async (user, data, targetId) => {
@@ -195,6 +200,38 @@ export const createFeedService = (db, changed = () => {}, notify = null, communi
   };
 
   const get = async (user, id) => serialize(await readable(id, user), user);
+
+  const homepageStoryProjection = { title: 1, body: 1, authorAuthId: 1, images: 1, createdAt: 1 };
+  const serializeHomepageStory = async (post) => {
+    const person = await author(post.authorAuthId);
+    return {
+      _id: post._id, title: post.title, body: post.body, createdAt: post.createdAt,
+      author: { name: person.name },
+      images: (post.images || []).map(({ id, alt }) => ({ id, alt })),
+    };
+  };
+
+  const listHomepageStories = async () => {
+    const rows = await posts.find(homepageStory, { projection: homepageStoryProjection })
+      .sort({ _id: -1 }).limit(6).toArray();
+    return Promise.all(rows.map(serializeHomepageStory));
+  };
+
+  const getHomepageStory = async (id) => {
+    const post = await posts.findOne({ ...homepageStory, _id: objectId(id) }, { projection: homepageStoryProjection });
+    if (!post) fail(404, 'Story not found');
+    return serializeHomepageStory(post);
+  };
+
+  const getHomepageStoryImage = async (_user, id, imageId) => {
+    const post = await posts.findOne({ ...homepageStory, _id: objectId(id) }, {
+      projection: { authorAuthId: 1, images: 1 },
+    });
+    if (!post?.images?.some(image => image.id === imageId)) fail(404, 'Image not found');
+    const image = await images.findOne({ _id: objectId(imageId), ownerAuthId: String(post.authorAuthId) });
+    if (!image) fail(404, 'Image not found');
+    return image;
+  };
 
   const listLikes = async (user, id, before) => {
     const post = await readable(id, user);
@@ -421,7 +458,7 @@ export const createFeedService = (db, changed = () => {}, notify = null, communi
   };
 
   const postActions = createPostActions(db, { readable, serialize, author, moderate, changed, community });
-  return { ...postActions, list, listStories: (user, query = {}) => list(user, { ...query, type: 'story' }, true), create, updateStory, updatePost, get, getImage, readable, connectedIds, status, moderate, restrictAuthor, listRestrictions,
+  return { ...postActions, list, listStories: (user, query = {}) => list(user, { ...query, type: 'story' }, true), listHomepageStories, getHomepageStory, getHomepageStoryImage, create, updateStory, updatePost, get, getImage, readable, connectedIds, status, moderate, restrictAuthor, listRestrictions,
     setMembership, listLikes, listComments, comment, removeComment, share, remove, recipients };
 };
 

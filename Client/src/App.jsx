@@ -28,6 +28,8 @@ const AdminSurveys = lazy(() => import("./pages/admin/adminSurveys"));
 const PublicSurveyAnswer = lazy(() => import("./pages/PublicSurveyAnswer"));
 const AlumniHome = lazy(() => import("./pages/AlumniHome"));
 const PublicAnnouncement = lazy(() => import("./pages/PublicAnnouncement"));
+const PublicStory = lazy(() => import("./pages/PublicStory"));
+const PublicStories = lazy(() => import("./pages/PublicStories"));
 const AdminSurveyFormPage = lazy(() => import("./pages/admin/AdminSurveyFormPage"));
 const SendSurveyPage = lazy(() => import("./pages/admin/SendSurveyPage"));
 const AdminEvents = lazy(() => import("./pages/admin/adminEvents"));
@@ -821,25 +823,30 @@ function ScrollToTop() {
 }
 
 function ApplicationPages() {
-  const { pathname } = useLocation();
-  if (pathname.replace(/\/+$/, "") === "/home") return <Navigate to="/" replace />;
-  if (pathname === "/" || /^\/announcements\/[^/]+\/?$/.test(pathname)) {
+  const { pathname, hash } = useLocation();
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const isPublicSurvey = path === "/survey-invitations" || /^\/survey-share\/[^/]+$/.test(path);
+  const isPublicPage = path === "/" || path === "/success-stories" || isPublicSurvey || /^\/(announcements|stories)\/[^/]+$/.test(path);
+
+  useLayoutEffect(() => {
+    if (isPublicPage) setWorkspaceThemeEnabled(false);
+  }, [isPublicPage]);
+
+  if (path === "/" && hash === "#stories") return <Navigate to="/success-stories" replace />;
+  if (path === "/home") return <Navigate to="/" replace />;
+  if (isPublicPage) {
     return (
-      <Suspense fallback={<GraduationCapLoader label="Loading AlumniLink" />}>
+      <Suspense fallback={<GraduationCapLoader label={isPublicSurvey ? "Loading survey" : "Loading AlumniLink"} />}>
         <Routes>
           <Route path="/" element={<AlumniHome />} />
           <Route path="/announcements/:id" element={<PublicAnnouncement />} />
+          <Route path="/stories/:id" element={<PublicStory />} />
+          <Route path="/success-stories" element={<PublicStories />} />
+          <Route path="/survey-invitations" element={<PublicSurveyAnswer />} />
+          <Route path="/survey-share/:id" element={<PublicSurveyAnswer />} />
         </Routes>
       </Suspense>
     );
-  }
-  // Public invitations remain usable regardless of login, password setup,
-  // community guards, or the quarterly employment tracer gate.
-  if (pathname.replace(/\/+$/, '') === '/survey-invitations' || /^\/survey-share\/[^/]+\/?$/.test(pathname)) {
-    return <Suspense fallback={<GraduationCapLoader label="Loading survey" />}><Routes>
-      <Route path="/survey-invitations" element={<PublicSurveyAnswer />} />
-      <Route path="/survey-share/:id" element={<PublicSurveyAnswer />} />
-    </Routes></Suspense>;
   }
   return <AuthProvider>
     <WorkspaceTheme><CommunityGuard><ChatProvider><MemberPages /></ChatProvider></CommunityGuard></WorkspaceTheme>

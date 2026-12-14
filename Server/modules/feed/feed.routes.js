@@ -26,6 +26,13 @@ const action = (handler, status = 200) => async (req, res) => {
   catch (error) { res.status(error.status || 500).json(errorData(error)); }
 };
 
+router.use('/stories/public', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+router.get('/stories/public', action(() => feed.listHomepageStories()));
+router.get('/stories/public/:id', action(req => feed.getHomepageStory(req.params.id)));
+router.get('/stories/public/:id/images/:imageId', createFeedImageDownload({ getImage: feed.getHomepageStoryImage }));
 router.use(protect);
 router.get('/status', action(req => feed.status(req.user)));
 router.get('/stories', action(req => feed.listStories(req.user, req.query)));

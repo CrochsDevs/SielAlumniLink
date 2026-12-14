@@ -1,19 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import GradCapLoader from "./GraduationCapAnimation";
-import { isDarkActive } from "../../lib/theme";
 import "./GraduationCapLoader.css";
-
-function subscribeToTheme(onChange) {
-  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-  window.addEventListener("alumnilink:theme-change", onChange);
-  window.addEventListener("storage", onChange);
-  systemTheme.addEventListener("change", onChange);
-  return () => {
-    window.removeEventListener("alumnilink:theme-change", onChange);
-    window.removeEventListener("storage", onChange);
-    systemTheme.removeEventListener("change", onChange);
-  };
-}
 
 export default function GraduationCapLoader({
   label = "Loading",
@@ -23,7 +10,6 @@ export default function GraduationCapLoader({
   className = "",
 }) {
   const animationRef = useRef(null);
-  const dark = useSyncExternalStore(subscribeToTheme, isDarkActive, () => false);
 
   useEffect(() => {
     const loader = new GradCapLoader(animationRef.current, { speed });
@@ -50,7 +36,6 @@ export default function GraduationCapLoader({
   return (
     <div
       className={`graduation-cap-loader${fullScreen ? " graduation-cap-loader--fullscreen" : ""}${compact ? " graduation-cap-loader--compact" : ""} ${className}`.trim()}
-      data-theme={dark ? "dark" : "light"}
       role="status"
       aria-live="polite"
       aria-busy="true"

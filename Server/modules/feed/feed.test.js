@@ -121,6 +121,11 @@ const fixture = async ({ notifications = false } = {}) => {
 };
 const post = (overrides = {}) => ({ body: 'A meaningful update', ...overrides });
 const rejects = (promise, status) => assert.rejects(promise, error => error.status === status);
+const addPhoto = async (db, author) => {
+  const id = new ObjectId();
+  await db.collection('feed_images').insertOne({ _id: id, ownerAuthId: String(author._id) });
+  return { id: String(id) };
+};
 
 test('Other reports require a nonempty explanation after sanitizing; other reasons remain optional', async () => {
   const f = await fixture();
@@ -282,7 +287,7 @@ test('student dashboard filters all five types, paginates search, and protects p
     { type: 'hiring', title: 'C++ developer', body: 'Build useful tools', details: { organization: 'Campus Labs' } },
     { type: 'referral', title: 'Research referral', body: 'Join the team', details: { organization: 'Campus Labs' } },
     { type: 'event', title: 'Career workshop', body: 'Career planning', details: { location: 'Campus Hall', startAt: '2027-01-01T08:00:00Z' } },
-    { type: 'story', title: 'From student to engineer', body: 'My C++ career journey' },
+    { type: 'story', title: 'From student to engineer', body: 'My C++ career journey', images: [await addPhoto(f.db, f.author)] },
   ];
   const created = await Promise.all(inputs.map(input => f.feed.create(f.author, input)));
   assert.equal((await f.feed.list(f.student, { type: 'all' })).posts.length, 5);
@@ -310,7 +315,7 @@ test('student dashboard filters all five types, paginates search, and protects p
 test('structured success stories preserve journey, achievements and advice with canonical feed content', async () => {
   const f = await fixture();
   const sections = { topic: 'career_journey', journey: 'I started as an intern.', achievements: 'Led a community software project.', advice: 'Build useful projects and ask for feedback.' };
-  const story = await f.feed.create(f.author, { type: 'story', title: 'A career in community technology', body: 'This text is replaced by the story sections', details: { story: sections } });
+  const story = await f.feed.create(f.author, { type: 'story', title: 'A career in community technology', body: 'This text is replaced by the story sections', details: { story: sections }, images: [await addPhoto(f.db, f.author)] });
   assert.deepEqual(story.details.story, sections);
   assert.ok(story.body.includes('Career journey\nI started as an intern.'));
   assert.ok(story.body.includes('Professional achievements\nLed a community software project.'));
@@ -345,16 +350,17 @@ test('authors can edit published stories without losing engagement, images or pu
   assert.equal(f.invalidations.length, before + 1);
   assert.equal((await f.feed.get(f.student, repost._id)).originalPost.title, 'Updated title');
   assert.equal((await f.feed.listStories(f.student, { topic: 'advice', q: 'practicing' })).posts.length, 1);
-  await f.feed.updateStory(f.author, story._id, { audience: 'connections', images: [] });
+  await assert.rejects(f.feed.updateStory(f.author, story._id, { images: [] }), { status: 400, message: /at least one photo/ });
+  await f.feed.updateStory(f.author, story._id, { audience: 'connections' });
   await rejects(f.feed.get(f.student, story._id), 404);
   await rejects(f.feed.get(f.student, repost._id), 404);
-  assert.equal((await f.feed.get(f.friend, story._id)).images.length, 0);
+  assert.deepEqual((await f.feed.get(f.friend, story._id)).images, story.images);
   assert.ok(await f.db.collection('feed_images').findOne({ _id: image._id }));
 });
 
 test('story editing enforces ownership, restrictions, content validation and image ownership', async () => {
   const f = await fixture();
-  const story = await f.feed.create(f.author, { type: 'story', title: 'Legacy story', body: 'Original story.' });
+  const story = await f.feed.create(f.author, { type: 'story', title: 'Legacy story', body: 'Original story.', images: [await addPhoto(f.db, f.author)] });
   const updated = await f.feed.updateStory(f.author, story._id, { body: 'An updated legacy story.' });
   assert.equal(updated.body, 'An updated legacy story.');
   assert.equal(updated.details.story, undefined);
@@ -370,6 +376,9 @@ test('story editing enforces ownership, restrictions, content validation and ima
   await rejects(f.feed.updateStory(f.author, story._id, { images: [{ id: String(foreign._id) }] }), 400);
   const own = { _id: new ObjectId(), ownerAuthId: String(f.author._id), width: 1200, height: 800 };
   await f.db.collection('feed_images').insertOne(own);
+  await f.db.collection('feed_posts').updateOne({ _id: story._id }, { $set: { images: [] } });
+  assert.equal((await f.feed.get(f.author, story._id)).images.length, 0);
+  await assert.rejects(f.feed.updateStory(f.author, story._id, { body: 'Edit without a photo' }), { status: 400, message: /at least one photo/ });
   const withPhoto = await f.feed.updateStory(f.author, story._id, { images: [{ id: String(own._id), alt: 'New cover' }] });
   assert.equal(withPhoto.images[0].alt, 'New cover');
   assert.equal(withPhoto.images[0].width, 1200);
@@ -386,9 +395,10 @@ test('story editing enforces ownership, restrictions, content validation and ima
 
 test('story gallery respects student visibility, author ownership, topics, keyword search and original posts', async () => {
   const f = await fixture();
-  const visible = await f.feed.create(f.author, { type: 'story', title: 'Learning C++', details: { story: { topic: 'advice', advice: 'Practice C++ with useful projects.' } } });
-  await f.feed.create(f.author, post({ type: 'story', title: 'Private journey', audience: 'connections' }));
-  await f.feed.create(f.friend, { type: 'story', title: 'A professional milestone', details: { story: { topic: 'achievement', achievements: 'Earned a professional award.' } } });
+  const images = [await addPhoto(f.db, f.author)];
+  const visible = await f.feed.create(f.author, { type: 'story', title: 'Learning C++', images, details: { story: { topic: 'advice', advice: 'Practice C++ with useful projects.' } } });
+  await f.feed.create(f.author, post({ type: 'story', title: 'Private journey', audience: 'connections', images }));
+  await f.feed.create(f.friend, { type: 'story', title: 'A professional milestone', images: [await addPhoto(f.db, f.friend)], details: { story: { topic: 'achievement', achievements: 'Earned a professional award.' } } });
   await f.feed.create(f.author, post({ type: 'update' }));
   await f.feed.share(f.friend, visible._id, { body: 'A useful story.', audience: 'public' });
   const result = await f.feed.listStories(f.student);
@@ -402,13 +412,20 @@ test('story gallery respects student visibility, author ownership, topics, keywo
 });
 
 test('story sections validate content without weakening ordinary post validation', () => {
-  const data = { type: 'story', title: 'Advice', details: { story: { topic: 'advice', advice: 'Keep learning.' } } };
+  const images = [{ id: String(new ObjectId()) }];
+  const data = { type: 'story', title: 'Advice', images, details: { story: { topic: 'advice', advice: 'Keep learning.' } } };
   assert.equal(validatePost(data).body, 'Advice for students\nKeep learning.');
   for (const story of [{ topic: 'invalid', advice: 'Text' }, { topic: 'advice' }, { topic: 'advice', advice: {} }, { topic: 'advice', advice: 'x'.repeat(5001) }, []]) {
     assert.throws(() => validatePost({ ...data, details: { story } }), error => error.status === 400);
   }
   assert.throws(() => validatePost({ type: 'update', details: { story: {} } }), error => error.status === 400);
-  assert.equal(validatePost({ type: 'story', title: 'Legacy story', body: 'My career journey.' }).body, 'My career journey.');
+  const plainStory = { type: 'story', title: 'Legacy story', images, body: 'My career journey.' };
+  assert.equal(validatePost(plainStory).body, plainStory.body);
+  assert.throws(() => validatePost({ ...plainStory, body: '  ' }), { status: 400, message: /story description/ });
+  assert.throws(() => validatePost({ ...plainStory, title: '  ' }), { status: 400, message: /title/ });
+  for (const story of [data, plainStory]) {
+    assert.throws(() => validatePost({ ...story, images: [] }), { status: 400, message: /at least one photo/ });
+  }
 });
 
 test('only administrators can access moderation, restrictions, and private post review', async () => {
@@ -595,7 +612,8 @@ test('comment and post deletion require ownership; deleted comments stay absent'
 test('typed stories, referrals, hiring, and events persist validated fields', async () => {
   const f = await fixture();
   for (const type of ['story', 'referral', 'hiring', 'event']) {
-    const p = await f.feed.create(f.author, post({ type, title: `${type} title`, details: {
+    const images = type === 'story' ? [await addPhoto(f.db, f.author)] : [];
+    const p = await f.feed.create(f.author, post({ type, title: `${type} title`, images, details: {
       organization: 'Company', location: 'Campus', startAt: '2026-11-01T10:00:00+08:00', link: 'https://example.test/apply',
     } }));
     assert.equal((await f.feed.list(f.friend, { type })).posts[0].type, type);
@@ -776,4 +794,38 @@ test('notification failures never undo saved comments, likes or reposts', async 
   assert.equal((await feed.setMembership(f.friend, p._id, 'likedBy', true)).likesCount, 1);
   assert.ok((await feed.share(f.friend, p._id, {}))._id);
   assert.equal(warnings.length, 3);
+});
+
+test('homepage exposes only opted-in public original stories and their attached images', async () => {
+  const db = memoryDb();
+  const feed = createFeedService(db);
+  const author = { _id: new ObjectId(), name: 'Alumnus', email: 'private@example.test', role: 'alumni' };
+  await db.collection('auth').insertOne(author);
+  const image = { _id: new ObjectId(), ownerAuthId: String(author._id) };
+  await db.collection('feed_images').insertOne(image);
+  const input = { type: 'story', title: 'My story', body: 'My career journey', images: [{ id: String(image._id) }] };
+  const visible = await feed.create(author, { ...input, details: { showOnHomepage: true } });
+  const optedOut = await feed.create(author, input);
+  const privateStory = await feed.create(author, { ...input, audience: 'connections', details: { showOnHomepage: true } });
+
+  const stories = await feed.listHomepageStories();
+  assert.deepEqual(stories.map(story => story._id), [visible._id]);
+  assert.deepEqual(stories[0].author, { name: author.name });
+  assert.deepEqual(await feed.getHomepageStory(visible._id), stories[0]);
+  await assert.rejects(feed.getHomepageStory(optedOut._id), { status: 404 });
+  await assert.rejects(feed.getHomepageStory(privateStory._id), { status: 404 });
+  assert.equal(await feed.getHomepageStoryImage(null, visible._id, String(image._id)), image);
+  await assert.rejects(feed.getHomepageStoryImage(null, visible._id, String(new ObjectId())), { status: 404 });
+
+  await db.collection('feed_posts').updateOne({ _id: visible._id }, { $set: { 'moderation.blocked': true } });
+  assert.deepEqual(await feed.listHomepageStories(), []);
+  await assert.rejects(feed.getHomepageStory(visible._id), { status: 404 });
+  await assert.rejects(feed.getHomepageStoryImage(null, visible._id, String(image._id)), { status: 404 });
+
+  await db.collection('feed_posts').updateOne({ _id: visible._id }, { $set: { 'moderation.blocked': false } });
+  for (let index = 0; index < 6; index += 1) {
+    await feed.create(author, { ...input, details: { showOnHomepage: true } });
+  }
+  assert.equal((await feed.listHomepageStories()).some(story => story._id.equals(visible._id)), false);
+  assert.deepEqual(await feed.getHomepageStory(visible._id), stories[0]);
 });
