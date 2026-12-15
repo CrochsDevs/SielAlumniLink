@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, Pause, Play } from "lucide-react";
-import GraduationCapLoader from "../components/ui/GraduationCapLoader";
-import { getPublicStories, storyPhoto } from "../utils/publicStories";
+import GraduationCapLoader from "../../components/ui/GraduationCapLoader";
+import { getPublicStories, storyPhoto } from "../../utils/publicStories";
 import AlumniPublicNav, { AlumniPublicSearch } from "./AlumniPublicNav";
 import PublicArticleLayout from "./PublicArticleLayout";
 import "./PublicStories.css";

@@ -1,0 +1,90 @@
+.public-events-toolbar {
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.public-events-toolbar .home-news-search {
+  flex: 0 1 320px;
+  min-width: 0;
+  margin: 0;
+}
+
+.public-events-list {
+  display: grid;
+  gap: clamp(26px, 4vw, 44px);
+  scroll-margin-top: 16px;
+}
+
+.public-events-month > h2 {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--forest);
+  font: 400 clamp(25px, 3vw, 34px)/1.1 var(--serif);
+  letter-spacing: -.035em;
+}
+
+.public-events-entries { display: grid; gap: 12px; }
+
+.public-event-card {
+  display: grid;
+  grid-template-columns: clamp(54px, 10vw, 90px) minmax(0, 1fr);
+  box-shadow: 0 5px 18px rgb(18 62 37 / 6%);
+}
+
+.public-event-card .home-announcement-content { padding: 16px clamp(12px, 3vw, 24px) 12px; }
+
+.public-event-date {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding-block: 20px;
+  background: var(--home-tint);
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.public-event-date strong { font: 400 clamp(25px, 4vw, 38px)/1 var(--serif); }
+.public-event-organizer { color: #526157; font-size: 13px; }
+
+.public-event-schedule {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  color: #536557;
+  font-size: 13px;
+}
+
+.public-event-schedule svg { flex-shrink: 0; color: var(--forest); }
+.public-event-preview { margin-top: 10px; }
+.public-event-card:has(details[open]) .public-event-preview { display: none; }
+
+.public-event-details summary {
+  display: flex;
+  width: fit-content;
+  margin-inline-start: auto;
+  padding-top: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.public-event-details summary:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 3px;
+}
+
+.public-event-details summary::-webkit-details-marker,
+.public-event-hide,
+.public-event-details[open] .public-event-show { display: none; }
+.public-event-details[open] .public-event-hide { display: inline; }
+.public-event-details[open] summary svg { transform: rotate(180deg); }
+.public-event-details .opportunity-prose p { display: block; overflow: visible; }
+
+@media (max-width: 560px) {
+  .public-events-toolbar .home-news-search { flex-basis: 100%; }
+  .public-event-details summary { margin-inline-start: 0; }
+}

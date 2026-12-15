@@ -42,6 +42,29 @@ test('activity listings put the newest post first regardless of schedule or late
   }
 });
 
+test('public events follow admin publishing changes and expose only listing fields', async () => {
+  const { db, seed } = createMemoryDb();
+  const published = { ...event, location: 'Registered attendees only', googleMeetUrl: 'private', createdBy: 'admin' };
+  const draft = { ...event, _id: '111111111111111111111111', title: 'Draft', isActive: false };
+  seed('events', published);
+  seed('events', draft);
+  seed('events', { ...event, _id: '222222222222222222222222', calendarDeleted: true });
+
+  const service = createActivityService(db);
+  const [entry, ...rest] = await service.listPublic();
+  assert.deepEqual(rest, []);
+  assert.deepEqual(Object.keys(entry).sort(), [
+    '_id', 'activityType', 'deliveryMode', 'description', 'descriptionFormat',
+    'endAt', 'organizer', 'startAt', 'title',
+  ]);
+  assert.equal(entry.title, published.title);
+
+  const events = db.collection('events');
+  await events.updateOne({ _id: draft._id }, { $set: { isActive: true } });
+  await events.updateOne({ _id: published._id }, { $set: { isActive: false } });
+  assert.deepEqual((await service.listPublic()).map(({ title }) => title), ['Draft']);
+});
+
 test('registration settings validate optional opening, required deadline, chronology, and activity end', () => {
   const input = { ...activity, startAt: activity.startAt.toISOString(), endAt: activity.endAt.toISOString(), registrationOpensAt: activity.registrationOpensAt.toISOString(), registrationClosesAt: activity.registrationClosesAt.toISOString() };
   assert.equal(validateEvent(input).registrationLimited, true);

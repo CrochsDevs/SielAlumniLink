@@ -5,6 +5,17 @@ import { createActivityService } from './events.registration.js';
 import { client } from '../../config/db.js';
 const activities = createActivityService(client.db('SielAlumni'));
 
+export const listPublicEvents = async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const events = await activities.listPublic();
+    res.json({ success: true, data: events });
+  } catch (error) {
+    console.error('Unable to list public events:', error);
+    res.status(500).json({ success: false, message: 'Unable to load public events.' });
+  }
+};
+
 // Any logged-in user sees active events.
 export const listEvents = async (req, res) => {
   try {

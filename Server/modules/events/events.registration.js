@@ -52,6 +52,13 @@ export function createActivityService(db, { now = () => Date.now() } = {}) {
   };
   return {
     eventFor, registrationFor, details,
+    async listPublic() {
+      const published = await events.find({ isActive: true, calendarDeleted: { $ne: true } })
+        .sort({ startAt: -1, _id: -1 }).toArray();
+      return published.map(({ _id, title, description, descriptionFormat, activityType, deliveryMode, organizer, startAt, endAt }) => ({
+        _id, title, description, descriptionFormat, activityType, deliveryMode, organizer, startAt, endAt,
+      }));
+    },
     async list(user, { all = false } = {}) {
       const list = await events.find(user.role === 'admin' && all ? {} : { isActive: true }).sort({ createdAt: -1, _id: -1 }).toArray();
       const mine = await registrations.find({ authId: String(user._id) }).toArray();

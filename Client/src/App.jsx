@@ -22,14 +22,15 @@ const AdminAuditLogs = lazy(() => import("./pages/admin/adminAuditLogs"));
 const AdminTracer = lazy(() => import("./pages/admin/adminTracer"));
 const AdminJobs = lazy(() => import("./pages/admin/adminJobs"));
 const CareerOpportunityPage = lazy(
-  () => import("./pages/CareerOpportunityPage"),
+  () => import("./pages/shared/CareerOpportunityPage"),
 );
 const AdminSurveys = lazy(() => import("./pages/admin/adminSurveys"));
-const PublicSurveyAnswer = lazy(() => import("./pages/PublicSurveyAnswer"));
-const AlumniHome = lazy(() => import("./pages/AlumniHome"));
-const PublicAnnouncement = lazy(() => import("./pages/PublicAnnouncement"));
-const PublicStory = lazy(() => import("./pages/PublicStory"));
-const PublicStories = lazy(() => import("./pages/PublicStories"));
+const PublicSurveyAnswer = lazy(() => import("./pages/public/PublicSurveyAnswer"));
+const AlumniHome = lazy(() => import("./pages/public/AlumniHome"));
+const PublicAnnouncement = lazy(() => import("./pages/public/PublicAnnouncement"));
+const PublicStory = lazy(() => import("./pages/public/PublicStory"));
+const PublicStories = lazy(() => import("./pages/public/PublicStories"));
+const PublicEvents = lazy(() => import("./pages/public/PublicEvents"));
 const AdminSurveyFormPage = lazy(() => import("./pages/admin/AdminSurveyFormPage"));
 const SendSurveyPage = lazy(() => import("./pages/admin/SendSurveyPage"));
 const AdminEvents = lazy(() => import("./pages/admin/adminEvents"));
@@ -56,7 +57,7 @@ const StudentEvaluation = lazy(
 const AlumniEmployment = lazy(() => import("./pages/alumni/alumniEmployment"));
 const AlumniReferral = lazy(() => import("./pages/alumni/alumniReferral"));
 const AlumniSuccess = lazy(() => import("./pages/alumni/alumniSuccess"));
-const SuccessStoriesPage = lazy(() => import("./pages/SuccessStoriesPage"));
+const SuccessStoriesPage = lazy(() => import("./pages/shared/SuccessStoriesPage"));
 const AlumniEvents = lazy(() => import("./pages/alumni/alumniEvents"));
 const AlumniTracer = lazy(() => import("./pages/alumni/alumniTracer"));
 const AlumniRequests = lazy(() => import("./pages/alumni/alumniRequests"));
@@ -65,11 +66,11 @@ const AlumniSurveyAnswer = lazy(
   () => import("./pages/alumni/alumniSurveyAnswer"),
 );
 const SearchResults = lazy(() => import("./pages/search/SearchResults"));
-const CommunityStatus = lazy(() => import("./pages/CommunityStatus"));
+const CommunityStatus = lazy(() => import("./pages/shared/CommunityStatus"));
 const CommunityModeration = lazy(
   () => import("./pages/admin/CommunityModeration"),
 );
-const FeedPage = lazy(() => import("./pages/FeedPage"));
+const FeedPage = lazy(() => import("./pages/shared/FeedPage"));
 
 const StudentDashboard = lazy(() => import("./pages/student/studentDashboard"));
 const StudentProfile = lazy(() => import("./pages/student/studentProfile"));
@@ -826,7 +827,7 @@ function ApplicationPages() {
   const { pathname, hash } = useLocation();
   const path = pathname.replace(/\/+$/, "") || "/";
   const isPublicSurvey = path === "/survey-invitations" || /^\/survey-share\/[^/]+$/.test(path);
-  const isPublicPage = path === "/" || path === "/success-stories" || isPublicSurvey || /^\/(announcements|stories)\/[^/]+$/.test(path);
+  const isPublicPage = path === "/" || path === "/success-stories" || path === "/events" || isPublicSurvey || /^\/(announcements|stories)\/[^/]+$/.test(path);
 
   useLayoutEffect(() => {
     if (isPublicPage) setWorkspaceThemeEnabled(false);
@@ -842,6 +843,7 @@ function ApplicationPages() {
           <Route path="/announcements/:id" element={<PublicAnnouncement />} />
           <Route path="/stories/:id" element={<PublicStory />} />
           <Route path="/success-stories" element={<PublicStories />} />
+          <Route path="/events" element={<PublicEvents />} />
           <Route path="/survey-invitations" element={<PublicSurveyAnswer />} />
           <Route path="/survey-share/:id" element={<PublicSurveyAnswer />} />
         </Routes>

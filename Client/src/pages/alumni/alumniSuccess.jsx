@@ -1,1 +1,1 @@
-﻿export { default } from "../SuccessStoriesPage";
+﻿export { default } from "../shared/SuccessStoriesPage";

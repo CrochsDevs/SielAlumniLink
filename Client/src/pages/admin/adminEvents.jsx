@@ -1785,7 +1785,7 @@ export default function AdminEvents() {
                     setForm((f) => ({ ...f, isActive: e.target.checked }))
                   }
                 />
-                Publish this event (uncheck to save as a draft)
+                Publish this event on the public Events page (uncheck to save as a draft)
               </label>
             </div>
 

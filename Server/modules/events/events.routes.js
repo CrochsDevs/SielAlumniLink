@@ -1,5 +1,5 @@
 import express from 'express';
-import { listEvents, getEvent, createEvent, updateEvent, deleteEvent } from './events.controllers.js';
+import { listPublicEvents, listEvents, getEvent, createEvent, updateEvent, deleteEvent } from './events.controllers.js';
 import { protect, authorize } from '../../middlewares/auth.middleware.js';
 import Roles from '../../constant/roles.js';
 import { client } from '../../config/db.js';
@@ -15,6 +15,7 @@ const action = handler => async (req, res) => {
   catch (error) { res.status(error.status || 500).json({ success: false, message: error.status ? error.message : 'Unable to process the activity. Please try again.' }); }
 };
 
+router.get('/public', listPublicEvents);
 router.use(protect);
 
 router.get('/google-calendar', authorize(Roles.ADMIN), action(googleCalendarStatus));

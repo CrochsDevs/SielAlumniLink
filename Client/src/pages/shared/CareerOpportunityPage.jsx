@@ -1,18 +1,18 @@
-import ContentSkeleton from "../components/ui/Skeleton";
+import ContentSkeleton from "../../components/ui/Skeleton";
 import { createElement, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Briefcase, Building2, CheckCircle2, Clock3, GraduationCap, MapPin, Monitor } from "lucide-react";
-import { useAuth } from "../context/useAuth";
-import api from "../utils/axios";
-import AdminSidebar from "../layout/sidebar/admin/adminSidebar";
-import AlumniSidebar from "../layout/sidebar/alumni/alumniSidebar";
-import StudentSidebar from "../layout/sidebar/student/studentSidebar";
-import AdminTopbar from "../layout/topbar/alumni/adminTopbar";
-import AlumniTopbar from "../layout/topbar/alumni/alumniTopbar";
-import StudentTopbar from "../layout/topbar/student/studentTopbar";
-import JobDescription from "../components/career/JobDescription";
-import { JobApplicationDialog, JobApplicantsDialog } from "../components/career/JobApplicationDialog";
-import useJobDeadline, { deadlineLabel, deadlinePassed } from "../components/career/useJobDeadline";
+import { useAuth } from "../../context/useAuth";
+import api from "../../utils/axios";
+import AdminSidebar from "../../layout/sidebar/admin/adminSidebar";
+import AlumniSidebar from "../../layout/sidebar/alumni/alumniSidebar";
+import StudentSidebar from "../../layout/sidebar/student/studentSidebar";
+import AdminTopbar from "../../layout/topbar/alumni/adminTopbar";
+import AlumniTopbar from "../../layout/topbar/alumni/alumniTopbar";
+import StudentTopbar from "../../layout/topbar/student/studentTopbar";
+import JobDescription from "../../components/career/JobDescription";
+import { JobApplicationDialog, JobApplicantsDialog } from "../../components/career/JobApplicationDialog";
+import useJobDeadline, { deadlineLabel, deadlinePassed } from "../../components/career/useJobDeadline";
 import "./CareerOpportunityPage.css";
 
 const shells = {

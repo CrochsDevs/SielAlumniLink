@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useAuth } from "../context/useAuth";
-import AlumniSidebar from "../layout/sidebar/alumni/alumniSidebar";
-import AlumniTopbar from "../layout/topbar/alumni/alumniTopbar";
-import StudentSidebar from "../layout/sidebar/student/studentSidebar";
-import StudentTopbar from "../layout/topbar/student/studentTopbar";
-import AdminSidebar from "../layout/sidebar/admin/adminSidebar";
-import AdminTopbar from "../layout/topbar/alumni/adminTopbar";
-import SuccessStoriesBoard from "../components/stories/SuccessStoriesBoard";
+import { useAuth } from "../../context/useAuth";
+import AlumniSidebar from "../../layout/sidebar/alumni/alumniSidebar";
+import AlumniTopbar from "../../layout/topbar/alumni/alumniTopbar";
+import StudentSidebar from "../../layout/sidebar/student/studentSidebar";
+import StudentTopbar from "../../layout/topbar/student/studentTopbar";
+import AdminSidebar from "../../layout/sidebar/admin/adminSidebar";
+import AdminTopbar from "../../layout/topbar/alumni/adminTopbar";
+import SuccessStoriesBoard from "../../components/stories/SuccessStoriesBoard";
 
 export default function SuccessStoriesPage() {
   const { user } = useAuth();

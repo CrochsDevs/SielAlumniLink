@@ -9,12 +9,12 @@ import {
   HeartHandshake,
   LockKeyhole,
 } from "lucide-react";
-import SurveyChoiceAnswer from "./alumni/SurveyChoiceAnswer";
-import GraduationCapLoader from "../components/ui/GraduationCapLoader";
+import SurveyChoiceAnswer from "../alumni/SurveyChoiceAnswer";
+import GraduationCapLoader from "../../components/ui/GraduationCapLoader";
 import {
   isSurveyAnswerComplete,
   surveyCompletion,
-} from "../utils/survey-answers";
+} from "../../utils/survey-answers";
 import {
   journeyChapters,
   estimatedMinutes,
@@ -22,7 +22,7 @@ import {
   consentAccepted,
   consentDeclined,
   identityAnswers,
-} from "../../../Shared/survey-journey";
+} from "../../../../Shared/survey-journey";
 import "./PublicSurveyAnswer.css";
 
 const publicApi = axios.create({

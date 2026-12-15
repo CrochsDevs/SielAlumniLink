@@ -45,6 +45,7 @@
   align-items: center;
   gap: 16px;
   max-width: 540px;
+  margin-inline: auto;
   padding: clamp(16px, 3vw, 24px);
   border-radius: 14px;
   background: #edf5ef;

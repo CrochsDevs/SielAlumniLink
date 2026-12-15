@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import GraduationCapLoader from "../components/ui/GraduationCapLoader";
-import { announcementDate } from "../utils/publicAnnouncements";
-import { getPublicStory, storyPhoto } from "../utils/publicStories";
+import GraduationCapLoader from "../../components/ui/GraduationCapLoader";
+import { announcementDate } from "../../utils/publicAnnouncements";
+import { getPublicStory, storyPhoto } from "../../utils/publicStories";
 import PublicArticleLayout from "./PublicArticleLayout";
 
 export default function PublicStory() {

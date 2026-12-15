@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
-import { announcementUrl } from "../../../Shared/announcement-url.js";
-import GraduationCapLoader from "../components/ui/GraduationCapLoader";
-import { announcementDate, getPublicAnnouncements } from "../utils/publicAnnouncements";
+import { announcementUrl } from "../../../../Shared/announcement-url.js";
+import GraduationCapLoader from "../../components/ui/GraduationCapLoader";
+import { announcementDate, getPublicAnnouncements } from "../../utils/publicAnnouncements";
 import PublicArticleLayout from "./PublicArticleLayout";
 
 export default function PublicAnnouncement() {

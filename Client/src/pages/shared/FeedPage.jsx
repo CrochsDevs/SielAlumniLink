@@ -1,15 +1,15 @@
 import { createElement, useState } from "react";
 import { Link } from "react-router-dom";
 import { Newspaper } from "lucide-react";
-import { useAuth } from "../context/useAuth";
-import AlumniSidebar from "../layout/sidebar/alumni/alumniSidebar";
-import AlumniTopbar from "../layout/topbar/alumni/alumniTopbar";
-import StudentSidebar from "../layout/sidebar/student/studentSidebar";
-import StudentTopbar from "../layout/topbar/student/studentTopbar";
-import AlumniFeed from "../components/feed/AlumniFeed";
-import AlumniDashboard from "./alumni/alumniDashboard";
-import AdminFeed from "./admin/adminFeed";
-import ProfileAvatar from "../components/profile/ProfileAvatar";
+import { useAuth } from "../../context/useAuth";
+import AlumniSidebar from "../../layout/sidebar/alumni/alumniSidebar";
+import AlumniTopbar from "../../layout/topbar/alumni/alumniTopbar";
+import StudentSidebar from "../../layout/sidebar/student/studentSidebar";
+import StudentTopbar from "../../layout/topbar/student/studentTopbar";
+import AlumniFeed from "../../components/feed/AlumniFeed";
+import AlumniDashboard from "../alumni/alumniDashboard";
+import AdminFeed from "../admin/adminFeed";
+import ProfileAvatar from "../../components/profile/ProfileAvatar";
 
 export default function FeedPage() {
   const { user } = useAuth();

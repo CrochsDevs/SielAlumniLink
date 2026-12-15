@@ -9,12 +9,12 @@ import {
   Megaphone,
   UsersRound,
 } from "lucide-react";
-import GraduationCapLoader from "../components/ui/GraduationCapLoader";
+import GraduationCapLoader from "../../components/ui/GraduationCapLoader";
 import {
   announcementDate,
   getPublicAnnouncements,
-} from "../utils/publicAnnouncements";
-import { announcementUrl } from "../../../Shared/announcement-url.js";
+} from "../../utils/publicAnnouncements";
+import { announcementUrl } from "../../../../Shared/announcement-url.js";
 import AlumniHomeFooter from "./AlumniHomeFooter";
 import AlumniPublicNav, { AlumniPublicSearch, AlumniSignIn } from "./AlumniPublicNav";
 import "./AlumniHome.css";
