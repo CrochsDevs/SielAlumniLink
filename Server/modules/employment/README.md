@@ -14,4 +14,4 @@ The profile Experience editor uses `PUT /api/users/me/experience` with `{action:
 
 Tracer submissions also supply the current employment record. Own-profile reads and admin employment reports use the latest tracer response when it is newer than `employmentUpdatedAt`; a newer direct employment edit takes precedence. This applies to existing submissions without resubmitting or migrating survey history. Company, position, location, and an optional employment start month carry over. The tracer form does not collect industry, so a new survey role leaves industry blank until completed on the Employment page. Matching current roles retain their industry and history ID. Survey snapshots remain unchanged; employment edits persist the combined career history.
 
-Run checks without a database: `node --test --test-isolation=none modules/employment/employment.test.js modules/employment/employment.tracer.test.js` from Server. Model writes and account lookups require the configured MongoDB database at runtime.
+Model writes and account lookups require the configured MongoDB database at runtime.

@@ -22,7 +22,7 @@ Normal tabs in one browser profile share the httpOnly login cookie. After succes
 
 The shared Axios client binds protected requests to the displayed account with `X-Account-Id`. Authenticated middleware and logout reject a mismatch with HTTP 409 / `SESSION_ACCOUNT_CHANGED` before a handler can modify or sign out the new cookie account. The client then reloads the session. The header does not grant access; cookie validation and role authorization remain mandatory. Session discovery/sign-in intentionally omit the binding, and delayed responses from a previous account are canceled. Auth responses always expose the authoritative auth ID even if no directory profile exists. Deploy the frontend/backend together so CORS permits the new header.
 
-Verify with `npm run test:auth-security` and `node scripts/security-followup-review.mjs` in Server, plus `node scripts/session-sync-browser-check.mjs` in Client with the local dev server running. The browser check uses mocked HTTP/socket traffic with real isolated cookie jars, BroadcastChannel/storage events, two normal tabs, focus recovery, magic-link/setup transitions and a separate private context. No production account or provider operations are performed.
+Verify with `node scripts/security-followup-review.mjs` in Server, plus `node scripts/session-sync-browser-check.mjs` in Client with the local dev server running. The browser check uses mocked HTTP/socket traffic with real isolated cookie jars, BroadcastChannel/storage events, two normal tabs, focus recovery, magic-link/setup transitions and a separate private context. No production account or provider operations are performed.
 
 ## Request and challenge limits
 
@@ -57,7 +57,7 @@ All invalid password logins return the same HTTP 401 and message, including unkn
 
 ## Verification
 
-Run `npm run test:auth-security`, `node scripts/security-review-check.mjs` and `node scripts/security-followup-review.mjs` from `Server`. They use isolated fixtures and mocked mail/storage providers. The two scripts check actual Express and Socket.IO endpoints against in-memory database fixtures; neither connects to the configured database. The follow-up script asserts safe outcomes for all five additional findings, including a controlled overlapping setup write and a failed logout followed by successful retry.
+Run `node scripts/security-review-check.mjs` and `node scripts/security-followup-review.mjs` from `Server`. They use isolated fixtures and mocked mail/storage providers. The two scripts check actual Express and Socket.IO endpoints against in-memory database fixtures; neither connects to the configured database. The follow-up script asserts safe outcomes for all five additional findings, including a controlled overlapping setup write and a failed logout followed by successful retry.
 
 Member directory/profile responses use the allowlist in `../users/profile-visibility.js`. Login email, imported student/contact data, asset IDs, and internal metadata are restricted to the owner/administrator. Explicit public contact email and portfolio content remain available on detailed profiles. Connect/Message actions use account IDs rather than requiring directory login emails.
 

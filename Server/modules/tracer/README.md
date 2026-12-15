@@ -22,6 +22,4 @@ Follow-up years are the Manila calendar year of submission minus graduation year
 
 Direct alignment rate = directly related / (directly related + partly related + unrelated). Related-work rate includes directly and partly related in the numerator. Not sure, Not reported, and non-working answers are shown separately and excluded from the denominator. No assessed answers displays N/A instead of a misleading 0%.
 
-Run `node --test --test-isolation=none modules/tracer/tracer.alignment.test.js` from Server. Browser fixtures are in `Client/scripts/tracer-browser-check.mjs` and `Client/scripts/tracer-alignment-browser-check.mjs`.
-
-`npm run test:tracer` runs the isolated tracer checks. `npm run test:tracer:integration` verifies current-account filtering, legacy ID deduplication, latest form prefill and historical alignment with a real MongoDB connection in a randomly named temporary test database. It never writes to the application's database.
+Browser fixtures are in `Client/scripts/tracer-browser-check.mjs` and `Client/scripts/tracer-alignment-browser-check.mjs`.

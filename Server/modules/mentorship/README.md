@@ -10,7 +10,7 @@ The local content-based recommender uses exact, case-insensitive skill overlap (
 
 Candidate roles come from alumni auth accounts, with one profile per account. Responses expose only the mentor identity, public card fields, score, and reasons. Connection requests, incoming requests, accepted connections, messaging, and progress tracking keep using the existing flows.
 
-Validation: `node --test --test-isolation=none modules/mentorship/matching.test.js modules/mentorship/mentorship.test.js`. The browser fixture is `Client/scripts/mentor-matching-browser-check.mjs` (local Vite on port 5173 and isolated Edge/Chrome debugging on port 9233). It checks desktop/mobile layouts, errors/retry, saved preferences, connection states, and empty results without accessing real member data.
+The browser fixture is `Client/scripts/mentor-matching-browser-check.mjs` (local Vite on port 5173 and isolated Edge/Chrome debugging on port 9233). It checks desktop/mobile layouts, errors/retry, saved preferences, connection states, and empty results without accessing real member data.
 
 ## Mentorship progress tracker
 
@@ -26,7 +26,7 @@ All routes require a student or alumni session. Account roles and accepted conne
 
 Goals are stored in `mentorship_goals` with a deterministic ID per connection and goal, atomic revision checks, the editing participant, and start/completion timestamps. Mentor confirmations also record `confirmedByAuthId`. A stale or concurrent edit returns 409 instead of overwriting a partner's update. Reading a new tracker does not create records. Completion percentage is mentor-confirmed goals divided by three; In Progress is counted separately.
 
-Run `node --test --test-isolation=none modules/mentorship/mentorship.test.js` from Server. The tests exercise persistence, participants, isolation, timestamps, validation, revoked access, and simultaneous updates using an in-memory database fixture. Browser fixtures use `Client/scripts/mentorship-progress-browser-check.mjs`.
+Browser fixtures use `Client/scripts/mentorship-progress-browser-check.mjs`.
 
 ## Structured interview preparation
 
@@ -36,4 +36,4 @@ The Interview Preparation card now includes six practice questions, private stud
 
 Interview work is embedded in its existing `mentorship_goals` document so answers, review, status, timestamps, and revision are saved atomically. Drafts and submissions set In Progress; mentor completion sets Completed and updates the shared summary. Once structured practice exists, the generic goal endpoint cannot bypass its review workflow. Existing notes remain available as previous practice notes. No migration is required.
 
-Browser validation: run Vite on port 5173 and an isolated headless Edge/Chrome with debugging port 9233, then run `node Client/scripts/interview-browser-check.mjs` from the repository root. It intercepts API requests with fixtures and exercises draft privacy, save failure/retry, submission, revision, resubmission, completion, and mobile layouts without modifying real accounts. Backend regression tests are included in `modules/mentorship/mentorship.test.js`.
+Browser validation: run Vite on port 5173 and an isolated headless Edge/Chrome with debugging port 9233, then run `node Client/scripts/interview-browser-check.mjs` from the repository root. It intercepts API requests with fixtures and exercises draft privacy, save failure/retry, submission, revision, resubmission, completion, and mobile layouts without modifying real accounts.

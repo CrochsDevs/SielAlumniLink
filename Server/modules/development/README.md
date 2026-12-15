@@ -9,8 +9,6 @@ with saved certificate data. New certificates record `templateVersion: 2`;
 existing records also render with this template when opened or downloaded.
 The downloaded SVG embeds the artwork and needs no external image files.
 
-Certificate checks: `node --test --test-isolation=none modules/development/certificates.test.js`.
-
 Alumni evaluate individual connected students from
 `/alumni/mentorship/:studentId/evaluation`. The dashboard lists connected students
 and opens a separate page for each; it does not automatically select a student.
@@ -82,30 +80,7 @@ Frontend pages: `/student/journey`, `/student/internship`, `/student/portfolio`,
 `/student/referrals`, `/student/readiness`, and `/alumni/referral`. Alumni can also
 access `/alumni/journey` after graduation.
 
-Validation:
-
-```sh
-node --test --test-isolation=none modules/development/development.test.js
-node --test --test-isolation=none modules/development/development.integration.test.js
-```
-
-The integration test creates and removes only a randomly named
-`SielAlumni_development_test_*` database. It covers saved history, account ownership,
-reload through a fresh service, scoring, validation, and concurrent applications
-for all three referral types. It does not alter application accounts or records.
-
-Career progression regression checks (from `Server`):
-
-```sh
-npm run test:career
-npm run test:career:integration
-```
-
-The career integration suite uses a separate `SielAlumni_career_test_*` database
-and removes it afterward. It verifies mixed string/ObjectId profile references,
-the admin graduation controller, retention of saved student records after
-graduation, employment transitions, report totals, and simultaneous employment
-writes. Employment writes increment an internal revision so updates in the same
+Employment writes increment an internal revision so updates in the same
 millisecond still conflict safely; existing profiles initialize it on first save.
 
 For a newly recorded employment milestone, Journey selects the earliest valid

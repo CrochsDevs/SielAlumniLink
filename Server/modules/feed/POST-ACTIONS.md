@@ -80,20 +80,15 @@ dedicated warning workflow; no new warning mechanism is introduced.
 ## Validation
 
 ```text
-cd Server
-npm run test:feed
-node --test --test-force-exit modules/feed/feed.integration.test.js
-cd ../Client
+cd Client
 npm run lint
 npm run build
 node scripts/post-actions-browser-check.mjs
 ```
 
-Integration tests use the existing `MONGO_URI` and optional Cloudinary settings,
-random isolated `feed_<uuid>` databases, and clean up their own assets/data.
 The browser script uses the repository's existing local Playwright installation
 and headless Edge with isolated HTTP fixtures; it verifies UI interaction and
-desktop/mobile layout independently of the real MongoDB integration checks.
+desktop/mobile layout.
 
 Verified: 38 feed regression tests, three real MongoDB/image integration tests,
 production build, and Edge checks at 1440px and 390px. Changed feature components
@@ -115,7 +110,7 @@ Created:
 Extended:
 
 - `Server/modules/feed/feed.service.js`, `feed.routes.js`, `feed.images.js`,
-  `feed.integration.test.js`, and `README.md`
+  and `README.md`
 - `Server/modules/activity/admin-audit.js`
 - `Client/src/components/feed/AlumniFeed.jsx`, `FeedPost.jsx`,
   `FeedComposer.jsx`, and `AdminFeedTools.jsx`

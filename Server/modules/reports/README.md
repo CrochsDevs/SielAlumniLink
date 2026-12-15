@@ -24,8 +24,6 @@ downloads. Database errors return an error rather than fabricated zero counts.
 
 Validation:
 
-- From Server: node --test --test-isolation=none modules/reports/reports.test.js
-  (requires MONGO_URI; creates and drops only a randomly named reports test DB).
 - From Client: npm run build.
 - With Vite at localhost:5173 and an isolated headless Edge instance listening
   on debugging port 9235: node Client/scripts/admin-dashboard-browser-check.mjs

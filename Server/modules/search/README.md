@@ -25,8 +25,6 @@ Connections reuse `POST /api/connections`, which now also accepts `recipientAuth
 
 ## Checks
 
-From `Server`, run `npm run test:search`. Tests use `TEST_MONGO_URI`, falling back to the existing `MONGO_URI`; the account must be able to create a temporary database. They write only to a unique `alumnilink_search_test_*` database and remove it afterward. No application records are changed.
-
 For browser checks, start the client on port 5173. From `Client`:
 
 ```powershell
@@ -34,4 +32,4 @@ npm install --prefix node_modules/.search-validation --no-save --package-lock=fa
 node scripts/search.smoke.mjs
 ```
 
-These optional checks use installed Microsoft Edge, intercept API calls with isolated fixtures, and verify the student, alumni, and admin interfaces at 320, 375, 768, and 1280 pixels. They cover suggestions, Escape/Enter/Arrow Down, outside clicks, filtering, connection state, full-post expansion, and profile navigation. MongoDB/API tests separately verify actual aggregation behavior, field filtering, authorization, relevance, duplicate suppression, and pagination.
+These optional checks use installed Microsoft Edge, intercept API calls with isolated fixtures, and verify the student, alumni, and admin interfaces at 320, 375, 768, and 1280 pixels. They cover suggestions, Escape/Enter/Arrow Down, outside clicks, filtering, connection state, full-post expansion, and profile navigation.

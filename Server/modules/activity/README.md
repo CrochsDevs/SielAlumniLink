@@ -18,12 +18,6 @@ New edits through the profile and experience forms record changed public section
 
 Validation:
 
-```sh
-cd Server
-node --test --test-isolation=none modules/activity/member-activity.test.js
-node --test --test-isolation=none --test-force-exit modules/activity/admin-audit.test.js modules/feed/feed.test.js modules/auth/auth.security.test.js
-```
-
-The database integration test uses a randomly named isolated database and removes only that database afterward. It requires `MONGO_URI`. The browser fixture at `Client/scripts/member-activity-browser-check.mjs` intercepts APIs and sockets and requires a local Vite preview on port 5173.
+The browser fixture at `Client/scripts/member-activity-browser-check.mjs` intercepts APIs and sockets and requires a local Vite preview on port 5173.
 
 `Client/scripts/admin-audit-browser-check.mjs` verifies the admin audit view on desktop and mobile with intercepted APIs: legacy access events, admin actors, target/details, search, filters, pagination, refresh recovery, and absence of edit/delete controls and write requests.

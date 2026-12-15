@@ -81,12 +81,7 @@ drop. A server restart loses active room presence and unflushed visit duration.
 
 ## Checks
 
-Run `node --test --test-isolation=none modules/meetings/meetings.test.js` in Server.
-The tests use in-memory collections and a real isolated Socket.IO server. They
-exercise registration ownership, host permissions, room capacity, same-room
-signaling, removal, disconnect attendance, and certificate eligibility/retries.
-
-For the browser integration check:
+Online activities now use Google Meet. The original browser integration check used this setup:
 
 1. Run `node scripts/meetings-preview-server.mjs` in Server. It binds loopback port
    3003 and uses in-memory fixture identities, never the production database.

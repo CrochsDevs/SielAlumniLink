@@ -80,20 +80,6 @@ members panel. Admins can create all five post types directly from the composer.
 
 Validation:
 
-```sh
-npm run test:feed
-npm run test:feed:integration
-```
-
-The integration test uses `MONGO_URI` from the server environment and creates a
-randomly named `SielAlumni_feed_test_*` database, which it removes after testing.
-It does not write to the application's database. On sandboxed Windows systems
-that prevent the test runner spawning a child process, use
-`node --test --test-isolation=none modules/feed/feed.test.js` instead.
-When image-provider credentials are configured, the integration test also
-uploads a test logo, downloads it through the protected handler, and removes
-the test image afterwards.
-
 `Client/scripts/feed-browser-check.mjs` uses a separate headless browser on
 port 9228 and browser-only API fixtures to check selecting/removing photos,
 image-only publishing, gallery navigation, likes, and layouts at 320, 390, 768,

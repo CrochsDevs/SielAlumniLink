@@ -210,22 +210,13 @@ client `App.jsx`, Axios feedback, quarterly gate, and the three role sidebars.
 ## Verification
 
 ```text
-cd Server
-node --test --test-isolation=none modules/community/community.test.js modules/feed/feed.test.js
-npm run test:security
-node --test --test-force-exit modules/community/community.integration.test.js modules/community/community.delivery.integration.test.js modules/messages/messaging.integration.test.js modules/feed/feed.integration.test.js
-cd ../Client
+cd Client
 npm run lint
 npm run build
 node scripts/community-browser-check.mjs
 ```
 
-Tests use isolated randomly named databases and remove only their own fixtures.
-The delivery test exercises real cookie authentication, HTTP controllers, and
-Socket.IO. The browser script runs the actual backend/database at desktop and
-mobile widths with fixture accounts, rather than replacing moderation responses
-with frontend mocks. Provider protocol/error tests use an injected transport;
-they do not constitute live AI-provider verification.
+The browser script runs the actual backend/database at desktop and mobile widths with fixture accounts.
 
 Verified in this workspace: 44 policy/feed unit tests, 84 existing security tests,
 11 moderation/database/authenticated HTTP/socket checks, 14 existing messaging

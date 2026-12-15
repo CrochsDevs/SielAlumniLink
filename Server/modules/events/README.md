@@ -37,9 +37,3 @@ can be shown to the organizer; it is not a security token or proof of attendance
 Check-in does not issue a certificate by itself. Admin confirms completed
 participation after the activity ends. Certificates retain the recorded activity
 metadata and are automatically exposed in the student's portfolio and resume.
-
-Run `node --test --test-isolation=none modules/events/events.registration.test.js
-modules/meetings/meetings.test.js modules/development/certificates.test.js` in Server.
-The tests cover registration boundaries, idempotency, account isolation, protected
-meeting/venue details, on-site eligibility, and certificate issuance. The shared
-meeting browser check also verifies the activity-card flow and on-site check-in.

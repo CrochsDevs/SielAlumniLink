@@ -4,8 +4,7 @@ import express from '../../Server/node_modules/express/index.js';
 import { serveClient } from '../../Server/config/client-app.js';
 import { chromium } from '../node_modules/.search-validation/node_modules/playwright/index.mjs';
 
-// Browser fixtures exercise layout and interaction only. Database/security checks
-// live in feed.integration.test.js and use an isolated real MongoDB database.
+// Browser fixtures exercise layout and interaction.
 const user = { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', authId: 'bbbbbbbbbbbbbbbbbbbbbbbb', name: 'Admin Tester', role: 'admin', email: 'admin@example.test' };
 const owner = { authId: 'cccccccccccccccccccccccc', name: 'Post Owner', role: 'alumni', email: 'owner@example.test' };
 const now = new Date().toISOString();

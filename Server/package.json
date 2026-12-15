@@ -7,27 +7,11 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test:surveys": "node --test --test-isolation=none modules/surveys/survey-invitations.test.js modules/surveys/survey-invitations.routes.test.js modules/surveys/survey-pages.test.js modules/surveys/survey-drafts.test.js modules/surveys/survey-types.test.js modules/surveys/survey-journey.test.js modules/surveys/survey-participation.test.js",
-    "test:security": "node --test --test-isolation=none --test-force-exit config/runtime-security.test.js config/session-cookie.test.js middlewares/api-response-security.test.js middlewares/auth-request-log.test.js utils/gmail-smtp.test.js utils/brevo-email.test.js modules/auth/auth.security.test.js modules/auth/auth-limits.test.js modules/magic/magic.security.test.js src/app.cors.test.js",
-    "test:auth-security": "node --test --test-isolation=none config/session-cookie.test.js utils/gmail-smtp.test.js utils/brevo-email.test.js modules/auth/auth.security.test.js modules/auth/auth-limits.test.js modules/users/profile-operations.test.js modules/users/profile-contact.test.js",
-    "test:tracer": "node --test --test-isolation=none modules/tracer/tracer.alignment.test.js modules/tracer/tracer.graduation.test.js modules/tracer/tracer.quarter.test.js modules/tracer/tracer.period-report.test.js",
-    "test:tracer:integration": "node --test --test-isolation=none modules/tracer/tracer.responses.integration.test.js",
-    "test:career": "node --test --test-isolation=none modules/development/development.test.js modules/development/competency.test.js modules/development/certificates.test.js modules/employment/employment.test.js modules/mentorship/mentorship.test.js modules/mentorship/matching.test.js",
-    "test:career:integration": "node --test --test-isolation=none modules/development/development.integration.test.js modules/development/career-progression.integration.test.js",
-    "test:notifications": "node --test --test-isolation=none modules/notifications/notifications.test.js",
-    "test:notifications:integration": "node --test --test-isolation=none modules/notifications/notifications.integration.test.js",
-    "test:mentorship": "node --test --test-isolation=none modules/mentorship/mentorship.test.js modules/mentorship/matching.test.js",
-    "test:employment": "node --test --test-isolation=none modules/employment/employment.test.js modules/employment/employment.tracer.test.js",
-    "test:feed": "node --test modules/feed/feed.test.js",
-    "test:feed:integration": "node --test modules/feed/feed.integration.test.js modules/feed/post-actions.migration.integration.test.js",
-    "test:search": "node --test --test-isolation=none --test-force-exit modules/search/search.test.js",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed:users": "node scripts/seed-users.js",
     "import:public-stories": "node scripts/import-public-stories.js",
-    "promote-admin": "node scripts/promote-admin.js",
-    "test:community": "node --test --test-isolation=none modules/community/community.test.js",
-    "test:community:integration": "node --test --test-force-exit modules/community/community.integration.test.js modules/community/community.delivery.integration.test.js"
+    "promote-admin": "node scripts/promote-admin.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

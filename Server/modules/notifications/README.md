@@ -16,10 +16,3 @@ while a TTL pass is pending. TTL remains active while the API is stopped.
 Restart the backend to install the index and clean existing notifications. This
 only deletes documents from `notifications`; linked jobs, events, announcements,
 connections, and user accounts are retained.
-
-Validation:
-
-- `npm run test:notifications` uses in-memory fixtures.
-- `npm run test:notifications:integration` uses `MONGO_URI` and a randomly named,
-  isolated test database, verifies backfill, hard deletion and the TTL index, then
-  drops only that test database.
