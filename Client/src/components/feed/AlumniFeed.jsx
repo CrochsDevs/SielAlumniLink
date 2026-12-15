@@ -172,6 +172,17 @@ export default function AlumniFeed({
     }
     refresh();
   };
+  const postCards = posts.map((post) => (
+    <FeedPost
+      key={post._id}
+      post={post}
+      user={user}
+      restricted={participation.restricted}
+      revision={revision}
+      onChanged={refresh}
+      onReplace={replace}
+    />
+  ));
   return (
     <div className="space-y-3">
       {!authorId && <nav aria-label="Your post collections" className="flex flex-wrap gap-2">{[['all', 'Feed'], ['saved', 'Saved posts'], ['hidden', 'Not interested posts']].map(([key, label]) => <button key={key} type="button" aria-pressed={collection === key} onClick={() => { const next = new URLSearchParams(params); next.delete('post'); if (key === 'all') next.delete('collection'); else next.set('collection', key); setParams(next); }} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${collection === key ? 'border-brand bg-brand text-white' : 'border-zinc-200 text-brand dark:border-zinc-700'}`}>{label}</button>)}</nav>}
@@ -289,26 +300,20 @@ export default function AlumniFeed({
                 <p className="mt-1 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
                   {searchQuery
                     ? "Try a different keyword or clear your search."
-                    : onlyType === "story"
-                      ? user?.role === "student"
-                        ? "Alumni career journeys, achievements, and advice will appear here."
-                        : "Share your journey to inspire others."
-                      : "Alumni can share an update, opportunity, event, or success story."}
+                    : authorId
+                      ? "Posts shared on this profile will appear here."
+                      : onlyType === "story"
+                        ? user?.role === "student"
+                          ? "Alumni career journeys, achievements, and advice will appear here."
+                          : "Share your journey to inspire others."
+                        : "Alumni can share an update, opportunity, event, or success story."}
                 </p>
               </div>
             </div>
           )}
-          {posts.map((post) => (
-            <FeedPost
-              key={post._id}
-              post={post}
-              user={user}
-              restricted={participation.restricted}
-              revision={revision}
-              onChanged={refresh}
-              onReplace={replace}
-            />
-          ))}
+          {authorId && postCards.length > 0 ? (
+            <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">{postCards}</div>
+          ) : postCards}
           {cursor && (
             <button
               type="button"

@@ -1,5 +1,5 @@
 import ContentSkeleton from "../ui/Skeleton";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { gooeyToast as toast } from "goey-toast";
@@ -21,6 +21,8 @@ import {
   Trash2,
   X,
   Camera,
+  Grid3X3,
+  UserRound,
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { useChat } from "../../context/useChat.js";
@@ -37,6 +39,12 @@ import {
 } from "../../utils/profileUpload";
 import SkillInput from "../../components/profile/SkillInput";
 import { normalizeSkill } from "../../components/profile/skillSuggestions";
+import AlumniFeed from "../feed/AlumniFeed";
+
+const profileTabs = [
+  { key: "about", label: "About", icon: <UserRound size={16} aria-hidden="true" /> },
+  { key: "posts", label: "Posts", icon: <Grid3X3 size={16} aria-hidden="true" /> },
+];
 
 const emptyExperience = {
   position: "", company: "", industry: "", location: "", startDate: "", endDate: "",
@@ -55,6 +63,8 @@ const UserProfile = ({ profileRole = "alumni" }) => {
   const [loadingOther, setLoadingOther] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [profileTab, setProfileTab] = useState("about");
+  const tabId = useId();
   const [profilePicture, setProfilePicture] = useState(null);
   const [bannerImage, setBannerImage] = useState(null);
   const savedImages = useRef({ profilePicture: null, bannerImage: null });
@@ -533,6 +543,7 @@ const UserProfile = ({ profileRole = "alumni" }) => {
       clearPendingImages();
       setForm((prev) => ({ ...prev, ...savedFields.current }));
     }
+    if (!editing) setProfileTab("about");
     setEditing(!editing);
   };
 
@@ -585,6 +596,8 @@ const UserProfile = ({ profileRole = "alumni" }) => {
     user?.role === "student" ||
     (user?.role === "admin" && profileRole === "student");
   const profileLabel = profileRole === "student" ? "Student" : "Alumni";
+  const authorId = isOwn ? user?.authId : profileAuthId;
+  const showPosts = profileRole === "alumni" && profileTab === "posts" && !editing;
   const Sidebar = isStudent ? StudentSidebar : AlumniSidebar;
   const Topbar = isStudent ? StudentTopbar : AlumniTopbar;
 
@@ -811,7 +824,7 @@ const UserProfile = ({ profileRole = "alumni" }) => {
                     <div className="mt-4 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => setEditing(true)}
+                        onClick={toggleEditing}
                         className="rounded-full border border-zinc-300 px-5 py-2 text-[13px] font-bold text-zinc-600 dark:text-zinc-300 transition hover:border-brand hover:text-brand"
                       >
                         Edit profile
@@ -912,6 +925,49 @@ const UserProfile = ({ profileRole = "alumni" }) => {
                 </div>
               </section>
 
+              {profileRole === "alumni" && !editing && (
+                <div role="tablist" aria-label="Alumni profile" className="flex rounded-2xl border border-brand/10 bg-white p-1 dark:bg-zinc-900">
+                  {profileTabs.map(({ key, label, icon }, index) => (
+                    <button
+                      key={key}
+                      id={`${tabId}-${key}-tab`}
+                      type="button"
+                      role="tab"
+                      aria-selected={profileTab === key}
+                      aria-controls={`${tabId}-${key}-panel`}
+                      tabIndex={profileTab === key ? 0 : -1}
+                      onClick={() => setProfileTab(key)}
+                      onKeyDown={(event) => {
+                        const nextIndex = { Home: 0, End: 1, ArrowLeft: 1 - index, ArrowRight: 1 - index }[event.key];
+                        if (nextIndex === undefined) return;
+                        event.preventDefault();
+                        setProfileTab(profileTabs[nextIndex].key);
+                        event.currentTarget.parentElement.children[nextIndex].focus();
+                      }}
+                      className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-zinc-600 hover:bg-brand/5 focus-visible:outline-brand aria-selected:bg-brand/10 aria-selected:text-brand dark:text-zinc-300"
+                    >
+                      {icon} {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {profileRole === "alumni" && !editing && (
+                <div id={`${tabId}-posts-panel`} role="tabpanel" aria-labelledby={`${tabId}-posts-tab`} hidden={!showPosts}>
+                  {showPosts && (authorId ? (
+                    <AlumniFeed authorId={String(authorId)} showComposer={false} />
+                  ) : (
+                    <p className="rounded-2xl border border-brand/10 bg-white p-6 text-center text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">No posts yet</p>
+                  ))}
+                </div>
+              )}
+
+              <div
+                className="space-y-[var(--section-gap)]"
+                id={profileRole === "alumni" ? `${tabId}-about-panel` : undefined}
+                role={profileRole === "alumni" && !editing ? "tabpanel" : undefined}
+                aria-labelledby={profileRole === "alumni" && !editing ? `${tabId}-about-tab` : undefined}
+                hidden={showPosts}
+              >
               {/* About */}
               <section className="rounded-3xl border border-brand/10 bg-white dark:bg-zinc-900 p-5 shadow-sm sm:p-6">
                 <h3 className="flex items-center gap-2 text-[14px] font-bold text-zinc-900 dark:text-zinc-100">
@@ -1530,6 +1586,7 @@ const UserProfile = ({ profileRole = "alumni" }) => {
                   )}
                 </div>
               </section>
+              </div>
             </>
           )}
         </main>
