@@ -57,7 +57,10 @@ export function AudienceSelect({
         }
         className="relative inline-flex max-w-full items-center text-xs font-semibold text-zinc-600 dark:text-zinc-300"
       >
-        <span className="pointer-events-none absolute left-2.5" aria-hidden="true">
+        <span
+          className="pointer-events-none absolute left-2.5"
+          aria-hidden="true"
+        >
           {value === "public" ? <Globe size={14} /> : <Users size={14} />}
         </span>
         <select
@@ -70,7 +73,11 @@ export function AudienceSelect({
           {!privateOnly && <option value="public">Anyone</option>}
           <option value="connections">Connections only</option>
         </select>
-        <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-2.5" />
+        <ChevronDown
+          size={14}
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2.5"
+        />
       </label>
     );
   return (
@@ -516,7 +523,10 @@ export default function FeedComposer({
                 {initialPost?.details?.story ? (
                   <div className="space-y-3">
                     {["journey", "achievements", "advice"].map((key) => (
-                      <label key={key} className="grid gap-2 text-sm capitalize">
+                      <label
+                        key={key}
+                        className="grid gap-2 text-sm capitalize"
+                      >
                         {key}
                         <textarea
                           rows={4}
@@ -541,7 +551,9 @@ export default function FeedComposer({
                   </div>
                 ) : (
                   <label className="block">
-                    <span className={isStory ? "mb-2 block text-sm" : "sr-only"}>
+                    <span
+                      className={isStory ? "mb-2 block text-sm" : "sr-only"}
+                    >
                       {isStory ? "Story description" : "Post details"}
                     </span>
                     <textarea
